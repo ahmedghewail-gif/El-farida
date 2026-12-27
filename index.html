@@ -285,6 +285,7 @@ function seedTests(){
     t("مخزون الحديد (فيريتين)",350,"24 ساعة","فيتامينات")
   ];
 }
+var SYNC_DEFAULT="https://script.google.com/macros/s/AKfycbxYlOOL6jzwbeResGJCLEqzRxQyCOLT3QSYGJ4D-jRiOEcfPtmatklwahtxRyS-nLwP/exec";
 function blankDB(){
   return {
     v:1,
@@ -308,6 +309,7 @@ function migrate(d){
   var rawS = d.settings || {};
   d.settings = Object.assign({}, b.settings, rawS);
   if(!rawS.pinRev || Number(rawS.pinRev)<2){ d.settings.labPin="6698"; d.settings.pinRev=2; d._pinFixed=true; }
+  if(!d.settings.syncUrl) d.settings.syncUrl=SYNC_DEFAULT;
   if(!Array.isArray(d.tests) || !d.tests.length) d.tests=b.tests;
   if(!Array.isArray(d.patients)) d.patients=[];
   if(!Array.isArray(d.bookings)) d.bookings=[];
@@ -343,7 +345,7 @@ function patientByPhone(phone){ var p=String(phone||"").replace(/\s|-/g,""); for
 
 /* ================= المزامنة (Google Sheets + Apps Script) ================= */
 var syncState={ busy:false, lastAt:null, lastErr:"", timer:null, pending:false };
-function syncUrl(){ return String(db.settings.syncUrl||"").trim(); }
+function syncUrl(){ return String(db.settings.syncUrl||SYNC_DEFAULT||"").trim(); }
 function jsonp(params, timeoutMs){
   return new Promise(function(resolve,reject){
     var url=syncUrl();
@@ -407,7 +409,7 @@ function mergeRemote(records){
     if(!r || !r.type || !r.id) return;
     if(r.type==="settings"){
       if((r.updatedAt||"") > (db.settings.updatedAt||"")){
-        db.settings=Object.assign({}, db.settings, r.data); db.settings.updatedAt=r.updatedAt; changed=true;
+        db.settings=Object.assign({}, db.settings, r.data); if(!db.settings.syncUrl) db.settings.syncUrl=SYNC_DEFAULT; db.settings.updatedAt=r.updatedAt; changed=true;
       }
       return;
     }
