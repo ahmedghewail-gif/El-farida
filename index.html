@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>معمل الفريدة</title>
+<style>
+:root{
+  --bg:#f2f5f4; --card:#ffffff; --ink:#11221f; --muted:#6a7b78;
+  --brand:#0f766e; --brand-2:#0d9488; --brand-soft:#e4f3f0;
+  --line:#e2e8e6;
+  --amber:#a16207; --amber-soft:#fdf2d0;
+  --green:#15803d; --green-soft:#dcfce7;
+  --blue:#1e40af; --blue-soft:#dbeafe;
+  --purple:#5b21b6; --purple-soft:#ede9fe;
+  --red:#b42318; --red-soft:#fee4e2;
+  --radius:16px;
+  --shadow:0 1px 2px rgba(16,32,29,.06), 0 8px 24px -16px rgba(16,32,29,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:15px; line-height:1.6;
+  -webkit-text-size-adjust:100%;
+}
+#app{max-width:560px;margin:0 auto;min-height:100vh;background:var(--bg);padding-bottom:96px;position:relative}
+@media(min-width:720px){
+  body{background:#e7ecea}
+  #app{background:var(--bg);box-shadow:0 0 0 1px var(--line)}
+}
+h1,h2,h3,h4,p{margin:0}
+a{color:var(--brand);text-decoration:none}
+button{font:inherit;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
+
+/* ---------- app bar ---------- */
+.bar{
+  position:sticky;top:0;z-index:30;background:rgba(242,245,244,.94);
+  backdrop-filter:saturate(150%) blur(10px);
+  border-bottom:1px solid var(--line);
+  padding:10px 14px;display:flex;align-items:center;gap:10px;min-height:56px;
+}
+.bar .t{font-weight:700;font-size:17px;line-height:1.2}
+.bar .sub{font-size:12px;color:var(--muted);font-weight:500}
+.bar .spacer{flex:1}
+.iconbtn{
+  border:1px solid var(--line);background:#fff;border-radius:12px;width:36px;height:36px;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);
+}
+.iconbtn:active{transform:scale(.96)}
+.chip-mode{
+  font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;
+  background:var(--brand-soft);color:var(--brand);white-space:nowrap;
+}
+.chip-mode.lab{background:#fdf2d0;color:var(--amber)}
+
+/* ---------- layout ---------- */
+.wrap{padding:14px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.spacer{flex:1}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.tiny{font-size:11.5px}
+.bold{font-weight:700}
+.center{text-align:center}
+.hr{height:1px;background:var(--line);margin:4px 0}
+
+/* ---------- cards ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.card.tight{padding:12px}
+.card.flat{box-shadow:none}
+.card-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:6px}
+.card-title{font-weight:700;font-size:15.5px;line-height:1.35}
+
+/* ---------- hero ---------- */
+.hero{
+  background:linear-gradient(160deg,#0f766e,#0b5f59 70%);
+  color:#eafaf7;border-radius:22px;padding:18px 16px;box-shadow:0 18px 36px -24px rgba(15,118,110,.9);
+}
+.hero h1{font-size:21px;line-height:1.3;color:#fff}
+.hero p{color:#bfe6e0;font-size:13px;margin-top:4px}
+.hero .badge-light{background:rgba(255,255,255,.16);color:#eafaf7;border:1px solid rgba(255,255,255,.22)}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--brand);color:#fff;border:0;border-radius:13px;
+  padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer;width:100%;
+  box-shadow:0 10px 20px -14px rgba(15,118,110,.9);
+}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.soft{background:var(--brand-soft);color:var(--brand);box-shadow:none}
+.btn.danger{background:var(--red-soft);color:var(--red);box-shadow:none}
+.btn.sm{padding:8px 12px;font-size:13px;border-radius:11px;width:auto}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btnrow .btn{width:auto;flex:1 1 auto;min-width:110px}
+
+/* ---------- inputs ---------- */
+.field{display:block;margin-bottom:12px}
+.field .lbl{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#243a36}
+.inp,select.inp,textarea.inp{
+  width:100%;padding:12px 12px;border:1px solid var(--line);border-radius:12px;
+  background:#fff;font-size:16px;outline:none;
+}
+.inp:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px var(--brand-soft)}
+textarea.inp{min-height:84px;resize:vertical;line-height:1.5}
+.hint{font-size:12px;color:var(--muted);margin-top:5px}
+
+/* ---------- segmented ---------- */
+.seg{display:flex;background:#e9efed;border-radius:13px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:10px;font-weight:700;font-size:13.5px;color:var(--muted);cursor:pointer}
+.seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+
+/* ---------- badges ---------- */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:#eef2f1;color:#43524f;white-space:nowrap}
+.badge.amber{background:var(--amber-soft);color:var(--amber)}
+.badge.green{background:var(--green-soft);color:var(--green)}
+.badge.blue{background:var(--blue-soft);color:var(--blue)}
+.badge.purple{background:var(--purple-soft);color:var(--purple)}
+.badge.red{background:var(--red-soft);color:var(--red)}
+.badge.brand{background:var(--brand-soft);color:var(--brand)}
+
+/* ---------- test row ---------- */
+.test{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.test:last-child{border-bottom:0}
+.test .nm{font-weight:700;font-size:14.5px;line-height:1.35}
+.test .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.test .pr{font-weight:800;color:var(--brand);white-space:nowrap;font-size:14px}
+.add{width:34px;height:34px;border-radius:11px;border:1px solid var(--brand);background:var(--brand-soft);color:var(--brand);font-size:20px;font-weight:700;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.add:active{transform:scale(.94)}
+
+/* ---------- cart bar ---------- */
+.cartbar{
+  position:fixed;bottom:64px;left:0;right:0;z-index:40;
+  max-width:560px;margin:0 auto;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.97);border-top:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;
+}
+.cartbar .tot{font-weight:800}
+.cartbar .cnt{font-size:12px;color:var(--muted)}
+.cartbar .btn{width:auto;padding:11px 18px}
+
+/* ---------- bottom nav ---------- */
+.nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:35;max-width:560px;margin:0 auto;
+  background:rgba(255,255,255,.98);border-top:1px solid var(--line);
+  display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+.nav button{
+  flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 2px;font-size:11px;font-weight:700;color:#8b9a97;cursor:pointer;border-radius:12px;
+}
+.nav button.on{color:var(--brand)}
+.nav button svg{width:21px;height:21px}
+
+/* ---------- misc ---------- */
+.empty{text-align:center;padding:34px 16px;color:var(--muted)}
+.empty .big{font-size:34px;margin-bottom:6px}
+.list{display:flex;flex-direction:column;gap:10px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13.5px}
+.kv .k{color:var(--muted)}
+.kv .v{font-weight:600;text-align:left}
+.total{display:flex;justify-content:space-between;align-items:center;padding-top:10px;margin-top:6px;border-top:1px dashed var(--line);font-weight:800}
+.modecard{
+  display:flex;gap:14px;align-items:center;padding:18px 16px;border-radius:20px;background:#fff;
+  border:1px solid var(--line);cursor:pointer;box-shadow:var(--shadow);text-align:right;width:100%;
+}
+.modecard .ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.modecard .ic.p{background:var(--brand-soft);color:var(--brand)}
+.modecard .ic.l{background:var(--amber-soft);color:var(--amber)}
+.modecard .tx b{display:block;font-size:16px}
+.modecard .tx span{font-size:12.5px;color:var(--muted)}
+.toast{
+  position:fixed;bottom:96px;left:50%;transform:translateX(-50%);z-index:80;
+  background:#11221f;color:#fff;padding:11px 16px;border-radius:12px;font-size:13.5px;font-weight:600;
+  box-shadow:0 12px 30px -12px rgba(0,0,0,.6);max-width:88%;text-align:center;
+}
+.toast[hidden]{display:none}
+.sheetmask{position:fixed;inset:0;background:rgba(12,25,22,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:560px;padding:16px 14px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h3{font-size:16px;margin-bottom:10px}
+.resultbox{background:var(--brand-soft);border:1px solid #cbe8e2;border-radius:14px;padding:12px;margin-top:10px}
+.resultbox .rt{font-weight:700;font-size:13.5px;color:#0b5f59;margin-bottom:4px}
+.resultbox .rx{white-space:pre-wrap;font-size:13.5px}
+.warnbox{background:var(--amber-soft);border:1px solid #f2dfa6;color:#6b4a06;border-radius:12px;padding:10px 12px;font-size:12.5px}
+.okbox{background:var(--green-soft);border:1px solid #bbe8c9;color:#14532d;border-radius:12px;padding:10px 12px;font-size:12.5px}
+.searchbox{position:relative}
+.searchbox .inp{padding-right:38px}
+.searchbox svg{position:absolute;right:12px;top:14px;width:17px;height:17px;color:var(--muted)}
+.steps{display:flex;gap:6px;margin:10px 0 4px}
+.steps i{flex:1;height:4px;border-radius:99px;background:#dfe7e5}
+.steps i.on{background:var(--brand)}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;letter-spacing:.5px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+.dl dt{color:var(--muted)}
+.dl dd{margin:0;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" hidden></div>
+<div id="sheet"></div>
+<script>
+"use strict";
+/* ================= أدوات ================= */
+var CUR = "ج.م";
+function $(s){ return document.querySelector(s); }
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function money(n){
+  n = Math.round(Number(n)||0);
+  return n.toLocaleString("en-US") + " " + CUR;
+}
+function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3); }
+var toastTimer=null;
+function toast(msg){
+  var t=$("#toast"); if(!t) return;
+  t.textContent=msg; t.hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.hidden=true; }, 2600);
+}
+function pad2(n){ return (n<10?"0":"")+n; }
+function isoLocal(d){ return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); }
+function todayISO(){ return isoLocal(new Date()); }
+function addDays(iso,n){
+  var d=new Date(iso+"T00:00:00"); d.setDate(d.getDate()+n); return isoLocal(d);
+}
+var AR_DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+var AR_MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function fmtDate(iso){
+  if(!iso) return "—";
+  var d=new Date(iso+"T00:00:00");
+  if(isNaN(d)) return iso;
+  return AR_DAYS[d.getDay()]+" " + d.getDate() + " " + AR_MONTHS[d.getMonth()];
+}
+function fmtDT(ts){
+  if(!ts) return "—";
+  var d=new Date(ts);
+  if(isNaN(d)) return "—";
+  return pad2(d.getDate())+"/"+pad2(d.getMonth()+1)+"/"+d.getFullYear()+" - "+pad2(d.getHours())+":"+pad2(d.getMinutes());
+}
+function nowISO(){ return new Date().toISOString(); }
+function copyText(t){
+  var done=false;
+  try{
+    var ta=document.createElement("textarea");
+    ta.value=t; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    done=document.execCommand("copy"); document.body.removeChild(ta);
+  }catch(e){ done=false; }
+  if(!done && navigator.clipboard){
+    navigator.clipboard.writeText(t).then(function(){ toast("اتنسخ"); }).catch(function(){ toast("مش قادر أنسخ، اعمله تحديد يدوي"); });
+    return;
+  }
+  toast(done?"اتنسخ ✔":"مش قادر أنسخ");
+}
+
+/* ================= التخزين ================= */
+var KEY="alfareeda_db_v1", SKEY="alfareeda_session_v1", MKEY="alfareeda_mode_v1";
+var store=null;
+try{ localStorage.setItem("__probe","1"); localStorage.removeItem("__probe"); store=localStorage; }catch(e){ store=null; }
+
+function seedTests(){
+  var t=function(name,price,hours,cat){ return {id:uid(),name:name,price:price,hours:hours,cat:cat,active:true,updatedAt:nowISO()}; };
+  return [
+    t("صورة دم كاملة",150,"ساعة","تحاليل عامة"),
+    t("سكر صايم",80,"ساعة","تحاليل عامة"),
+    t("وظايف كبد",250,"24 ساعة","تحاليل عامة"),
+    t("وظايف كلى",220,"24 ساعة","تحاليل عامة"),
+    t("صورة بول كاملة",100,"ساعة","تحاليل عامة"),
+    t("دهون كاملة",300,"24 ساعة","تحاليل عامة"),
+    t("تحليل حمل (HCG)",120,"ساعة","هرمونات"),
+    t("الغدة الدرقية TSH",250,"24 ساعة","هرمونات"),
+    t("فيتامين د",600,"3 أيام","فيتامينات"),
+    t("مخزون الحديد (فيريتين)",350,"24 ساعة","فيتامينات")
+  ];
+}
+function blankDB(){
+  return {
+    v:1,
+    settings:{
+      labName:"معمل الفريدة",
+      phone:"", whatsapp:"", wallet:"", address:"",
+      hours:"يوميًا من 9 صباحًا حتى 9 مساءً — الجمعة إجازة",
+      homeFee:50, labPin:"6698", pinRev:2, announcement:"",
+      payCash:true, payInsta:true, payVodafone:true,
+      syncUrl:"", updatedAt:nowISO()
+    },
+    tests: seedTests(),
+    patients: [],
+    bookings: [],
+    seq: 1041
+  };
+}
+function migrate(d){
+  var b=blankDB();
+  if(!d || typeof d!=="object") return b;
+  var rawS = d.settings || {};
+  d.settings = Object.assign({}, b.settings, rawS);
+  if(!rawS.pinRev || Number(rawS.pinRev)<2){ d.settings.labPin="6698"; d.settings.pinRev=2; d._pinFixed=true; }
+  if(!Array.isArray(d.tests) || !d.tests.length) d.tests=b.tests;
+  if(!Array.isArray(d.patients)) d.patients=[];
+  if(!Array.isArray(d.bookings)) d.bookings=[];
+  if(!d.seq) d.seq=1041;
+  return d;
+}
+var db = (function(){
+  if(!store) return blankDB();
+  try{
+    var raw=store.getItem(KEY);
+    if(!raw){ var d=blankDB(); store.setItem(KEY, JSON.stringify(d)); return d; }
+    var mm=migrate(JSON.parse(raw));
+    if(mm._pinFixed){ try{ mm._pinFixed=false; store.setItem(KEY, JSON.stringify(mm)); }catch(e){} }
+    return mm;
+  }catch(e){ return blankDB(); }
+})();
+var dirty={test:{},booking:{},patient:{},settings:false};
+function save(silent){
+  db.settings.updatedAt = db.settings.updatedAt || nowISO();
+  if(!store) return;
+  try{ store.setItem(KEY, JSON.stringify(db)); }
+  catch(e){ toast("مساحة التخزين اتملت — نزّل نسخة احتياطية وامسح حجوزات قديمة"); }
+  if(!silent) scheduleSync();
+}
+function touch(type,id){
+  if(type==="settings"){ dirty.settings=true; db.settings.updatedAt=nowISO(); }
+  else { dirty[type][id]=true; }
+}
+function getTest(id){ for(var i=0;i<db.tests.length;i++){ if(db.tests[i].id===id) return db.tests[i]; } return null; }
+function getBooking(id){ for(var i=0;i<db.bookings.length;i++){ if(db.bookings[i].id===id) return db.bookings[i]; } return null; }
+function getPatient(id){ for(var i=0;i<db.patients.length;i++){ if(db.patients[i].id===id) return db.patients[i]; } return null; }
+function patientByPhone(phone){ var p=String(phone||"").replace(/\s|-/g,""); for(var i=0;i<db.patients.length;i++){ if(db.patients[i].phone===p) return db.patients[i]; } return null; }
+
+/* ================= المزامنة (Google Sheets + Apps Script) ================= */
+var syncState={ busy:false, lastAt:null, lastErr:"", timer:null, pending:false };
+function syncUrl(){ return String(db.settings.syncUrl||"").trim(); }
+function jsonp(params, timeoutMs){
+  return new Promise(function(resolve,reject){
+    var url=syncUrl();
+    if(!url){ reject(new Error("مفيش رابط مزامنة")); return; }
+    var cb="cb_"+Math.random().toString(36).slice(2);
+    var q=[]; for(var k in params){ if(params.hasOwnProperty(k)) q.push(k+"="+encodeURIComponent(params[k])); }
+    q.push("callback="+cb);
+    var sep = url.indexOf("?")>=0 ? "&" : "?";
+    var s=document.createElement("script");
+    var done=false;
+    var timer=setTimeout(function(){ if(done) return; done=true; cleanup(); reject(new Error("انتهت مدة الاتصال")); }, timeoutMs||15000);
+    function cleanup(){ clearTimeout(timer); try{ delete window[cb]; }catch(e){ window[cb]=undefined; } if(s.parentNode) s.parentNode.removeChild(s); }
+    window[cb]=function(data){ if(done) return; done=true; cleanup(); resolve(data); };
+    s.onerror=function(){ if(done) return; done=true; cleanup(); reject(new Error("مش قادر أوصل للسيرفر")); };
+    s.src=url+sep+q.join("&");
+    document.body.appendChild(s);
+  });
+}
+function remoteRecords(){
+  var out=[];
+  db.tests.forEach(function(t){ out.push({type:"test",id:t.id,data:t,updatedAt:t.updatedAt||""}); });
+  db.bookings.forEach(function(b){ out.push({type:"booking",id:b.id,data:b,updatedAt:b.updatedAt||""}); });
+  db.patients.forEach(function(p){ out.push({type:"patient",id:p.id,data:p,updatedAt:p.updatedAt||""}); });
+  out.push({type:"settings",id:"lab",data:db.settings,updatedAt:db.settings.updatedAt||""});
+  return out;
+}
+function scheduleSync(){
+  if(!syncUrl()) return;
+  clearTimeout(syncState.timer);
+  syncState.timer=setTimeout(function(){ syncNow(); }, 900);
+}
+function syncNow(){
+  if(!syncUrl()) return Promise.resolve(false);
+  if(syncState.busy){ syncState.pending=true; return Promise.resolve(false); }
+  syncState.busy=true;
+  var toPush = remoteRecords().filter(function(r){
+    return (r.type==="settings" && dirty.settings) || (dirty[r.type] && dirty[r.type][r.id]);
+  });
+  var payload=JSON.stringify(toPush);
+  var first = toPush.length ? jsonp({action:"push",payload:payload}) : Promise.resolve({ok:true});
+  return first.then(function(){
+    dirty={test:{},booking:{},patient:{},settings:false};
+    return jsonp({action:"pull"});
+  }).then(function(res){
+    var changed=mergeRemote(res && res.records ? res.records : []);
+    syncState.lastAt=nowISO(); syncState.lastErr="";
+    syncState.busy=false;
+    if(changed){ save(true); refresh(); }
+    if(syncState.pending){ syncState.pending=false; setTimeout(syncNow,300); }
+    return true;
+  }).catch(function(err){
+    syncState.busy=false; syncState.pending=false;
+    syncState.lastErr=(err && err.message) || "خطأ في المزامنة";
+    refresh();
+    return false;
+  });
+}
+function mergeRemote(records){
+  var changed=false;
+  records.forEach(function(r){
+    if(!r || !r.type || !r.id) return;
+    if(r.type==="settings"){
+      if((r.updatedAt||"") > (db.settings.updatedAt||"")){
+        db.settings=Object.assign({}, db.settings, r.data); db.settings.updatedAt=r.updatedAt; changed=true;
+      }
+      return;
+    }
+    var list = r.type==="test"?db.tests : r.type==="booking"?db.bookings : db.patients;
+    var found=null;
+    for(var i=0;i<list.length;i++){ if(list[i].id===r.id){ found=list[i]; break; } }
+    if(!found){ list.push(r.data); changed=true; }
+    else if((r.updatedAt||"") > (found.updatedAt||"")){
+      for(var k in r.data){ if(r.data.hasOwnProperty(k)) found[k]=r.data[k]; }
+      found.updatedAt=r.updatedAt; changed=true;
+    }
+  });
+  return changed;
+}
+</script>
+<script>
+/* ================= الحالة ================= */
+var route={screen:"p-home"};
+var ui={ cart:{}, draft:null, q:"", cat:"", labTab:"all", labQ:"", labPinInput:"", editingTest:null, editingResult:null };
+var session=null;
+try{ var sv=store && store.getItem(SKEY); if(sv) session=JSON.parse(sv); }catch(e){ session=null; }
+var labAuthed=false;
+
+function setSession(p){
+  session = p ? {id:p.id, name:p.name, phone:p.phone} : null;
+  try{ if(store){ if(session) store.setItem(SKEY, JSON.stringify(session)); else store.removeItem(SKEY); } }catch(e){}
+}
+function me(){ return session ? getPatient(session.id) : null; }
+function go(screen){ route.screen=screen; window.scrollTo(0,0); render(); }
+var _tapN=0,_tapT=0;
+function secretTap(){
+  var now=Date.now();
+  if(now-_tapT>1500) _tapN=0;
+  _tapT=now; _tapN++;
+  if(_tapN>=5){ _tapN=0; if(!labAuthed && String(route.screen).indexOf('lab-')!==0){ go('lab-pin'); } }
+}
+function refresh(){ var y=window.scrollY; render(); window.scrollTo(0,y); }
+
+/* ================= أيقونات ================= */
+var IC={
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
+  flask:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5.5L5.5 17A3 3 0 0 0 8 21h8a3 3 0 0 0 2.5-4L14 8.5V3"/><path d="M7 15h10"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.6-3.6 4.3-5.2 7.5-5.2S18 16.4 19.5 20"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.2a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>',
+  back:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  lab:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5.5L5.5 17A3 3 0 0 0 8 21h8a3 3 0 0 0 2.5-4L14 8.5V3M7 15h10"/></svg>',
+  pat:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.6-3.6 4.3-5.2 7.5-5.2S18 16.4 19.5 20"/></svg>'
+};
+
+/* ================= حالة الحجز ================= */
+function statusInfo(b){
+  var pay = b.pay==="cash" ? {t:"كاش", c:"badge"} : (b.payConfirmed ? {t:"الدفع متأكد", c:"badge green"} : {t:"بانتظار تأكيد الدفع", c:"badge amber"});
+  var st;
+  if(b.status==="cancelled") st={t:"ملغي", c:"badge red"};
+  else if(b.status==="ready") st={t:"النتيجة جاهزة", c:"badge green"};
+  else if(b.status==="collected") st={t:"تم سحب العينة", c:"badge purple"};
+  else if(b.status==="confirmed") st={t:"مؤكد", c:"badge blue"};
+  else st={t:"بانتظار تأكيد المعمل", c:"badge amber"};
+  return {st:st, pay:pay};
+}
+function payLabel(p){
+  if(p==="cash") return "كاش عند السحب / الزيارة";
+  if(p==="insta") return "تحويل إنستاباي";
+  if(p==="vodafone") return "فودافون كاش";
+  return "—";
+}
+function cartCount(){ var n=0; for(var k in ui.cart){ if(ui.cart.hasOwnProperty(k)) n+=ui.cart[k]; } return n; }
+function cartLines(){
+  var out=[];
+  for(var k in ui.cart){
+    if(!ui.cart.hasOwnProperty(k)) continue;
+    var t=getTest(k); if(!t) continue;
+    for(var i=0;i<ui.cart[k];i++) out.push({testId:t.id,name:t.name,price:Number(t.price)||0});
+  }
+  return out;
+}
+function cartSubtotal(){ return cartLines().reduce(function(s,l){ return s+l.price; },0); }
+function homeFee(){ return Number(db.settings.homeFee)||0; }
+
+/* ================= شاشات المريض ================= */
+function barHTML(title, backTo, right){
+  return '<div class="bar">'+
+    (backTo?'<button class="iconbtn" data-act="go" data-to="'+backTo+'" aria-label="رجوع">'+IC.back+'</button>':'')+
+    '<div><div class="t" onclick="secretTap()">'+esc(title)+'</div></div>'+
+    '<div class="spacer"></div>'+(right||'')+'</div>';
+}
+function modeChip(){
+  return '<span class="chip-mode">المريض</span>';
+}
+
+function screenChoose(){
+  return barHTML("معمل الفريدة")+
+  '<div class="wrap stack">'+
+    '<div class="hero">'+
+      '<h1>'+esc(db.settings.labName)+'</h1>'+
+      '<p>احجز تحاليلك، ادفع بالطريقة اللي تريحك، وشوف نتيجتك في نفس المكان.</p>'+
+      '<div class="row wrap" style="margin-top:12px;gap:6px">'+
+        '<span class="badge badge-light">تحاليل منزلية</span>'+
+        '<span class="badge badge-light">دفع كاش أو تحويل</span>'+
+        '<span class="badge badge-light">نتيجة على الموبايل</span>'+
+      '</div>'+
+    '</div>'+
+    '<div class="small muted" style="margin:6px 2px 0">اختار إنت مين:</div>'+
+    '<button class="modecard" data-act="go" data-to="p-home">'+
+      '<span class="ic p">'+IC.pat+'</span>'+
+      '<span class="tx"><b>أنا المريض</b><span>أحجز تحليل، أتابع حجزي، وأشوف النتيجة</span></span>'+
+    '</button>'+
+    '<button class="modecard" data-act="go" data-to="lab-pin">'+
+      '<span class="ic l">'+IC.lab+'</span>'+
+      '<span class="tx"><b>أنا المعمل</b><span>أعدّل الأسعار، أشوف الحجوزات، وأرفع النتائج</span></span>'+
+    '</button>'+
+    (!store?'<div class="warnbox">المتصفح ده مش بيحفظ البيانات (وضع تصفح خفي مثلاً). افتح الملف في كروم عادي عشان الحجوزات تتحفظ.</div>':'')+
+    '<div class="card flat tiny muted center">كل البيانات بتتخزن على الجهاز اللي فاتح عليه الأبلكيشن.</div>'+
+  '</div>';
+}
+
+function testRow(t, inCart){
+  var qty = ui.cart[t.id]||0;
+  return '<div class="test">'+
+    '<div style="flex:1">'+
+      '<div class="nm">'+esc(t.name)+'</div>'+
+      '<div class="meta">'+esc(t.hours||"")+(t.cat?' · '+esc(t.cat):'')+(qty?' · <b style="color:#0f766e">في السلة: '+qty+'</b>':'')+'</div>'+
+    '</div>'+
+    '<div class="pr">'+money(t.price)+'</div>'+
+    '<button class="add" data-act="cart-add" data-id="'+t.id+'" aria-label="إضافة">+</button>'+
+  '</div>';
+}
+
+function screenPatientHome(){
+  var active=db.tests.filter(function(t){ return t.active!==false; });
+  var featured=active.slice(0,4);
+  var myBookings = session ? db.bookings.filter(function(b){ return b.patientId===session.id; }) : [];
+  var latest = myBookings.sort(function(a,b){ return (b.createdAt||"").localeCompare(a.createdAt||""); })[0];
+  return barHTML(db.settings.labName)+
+  '<div class="wrap stack">'+
+    (db.settings.announcement?'<div class="warnbox">'+esc(db.settings.announcement)+'</div>':'')+
+    '<div class="card">'+
+      '<div class="row"><div style="flex:1">'+
+        '<div class="bold">أهلاً '+(session?esc(session.name):'بيك')+'</div>'+
+        '<div class="small muted">'+esc(db.settings.hours||'')+'</div>'+
+      '</div><span class="badge brand">'+active.length+' تحليل</span></div>'+
+      (latest?'<div class="hr"></div><div class="small muted">آخر حجز: <b class="code">'+esc(latest.code)+'</b> · '+esc(fmtDate(latest.date))+'</div>':'')+
+    '</div>'+
+    '<button class="btn" data-act="start-booking">احجز تحليل دلوقتي</button>'+
+    '<div class="btnrow">'+
+      '<button class="btn ghost" data-act="go" data-to="p-bookings">حجوزاتي</button>'+
+      '<button class="btn ghost" data-act="go" data-to="p-tests">كل التحاليل والأسعار</button>'+
+    '</div>'+
+    '<div class="card">'+
+      '<div class="card-head"><div class="card-title">أشهر التحاليل</div></div>'+
+      featured.map(function(t){ return testRow(t); }).join('')+
+    '</div>'+
+    '<div class="card flat">'+
+      '<div class="bold small" style="margin-bottom:6px">إزاي بيشتغل؟</div>'+
+      '<div class="small muted">١. تختار التحاليل وتحجز (في المعمل أو سحب من البيت).<br>٢. تختار طريقة الدفع.<br>٣. المعمل يأكد ويستلم العينة.<br>٤. النتيجة تظهر في «حجوزاتي».</div>'+
+    '</div>'+
+  '</div>'+
+  (cartCount()?'':'')+
+  cartBarHTML();
+}
+
+function cartBarHTML(){
+  var n=cartCount();
+  if(!n) return '';
+  return '<div class="cartbar">'+
+    '<div><div class="tot">'+money(cartSubtotal())+'</div><div class="cnt">'+n+' تحليل في السلة</div></div>'+
+    '<div class="spacer"></div>'+
+    '<button class="btn" data-act="start-booking">متابعة الحجز</button>'+
+  '</div>';
+}
+
+function screenTests(){
+  var q=ui.q.trim().toLowerCase();
+  var active=db.tests.filter(function(t){ return t.active!==false; });
+  var cats=[]; active.forEach(function(t){ if(t.cat && cats.indexOf(t.cat)<0) cats.push(t.cat); });
+  var list=active.filter(function(t){
+    var okq = !q || t.name.toLowerCase().indexOf(q)>=0;
+    var okc = !ui.cat || t.cat===ui.cat;
+    return okq&&okc;
+  });
+  return barHTML("التحاليل والأسعار", "p-home", modeChip())+
+  '<div class="wrap stack">'+
+    '<div class="searchbox">'+IC.search+'<input class="inp" id="q" data-act="q" placeholder="دوّر على تحليل..." value="'+esc(ui.q)+'"></div>'+
+    '<div class="row wrap" style="gap:6px">'+
+      '<button class="badge '+(ui.cat?'':'brand')+'" data-act="cat" data-cat="">الكل</button>'+
+      cats.map(function(c){ return '<button class="badge '+(ui.cat===c?'brand':'')+'" data-act="cat" data-cat="'+esc(c)+'">'+esc(c)+'</button>'; }).join('')+
+    '</div>'+
+    '<div class="card">'+
+      (list.length? list.map(function(t){ return testRow(t); }).join('') : '<div class="empty"><div class="big">🔍</div>مفيش تحليل بالاسم ده</div>')+
+    '</div>'+
+  '</div>'+
+  cartBarHTML();
+}
+</script>
+<script>
+/* ================= المريض: الحجز ================= */
+var SLOTS=["10:00 ص","12:00 م","2:00 م","4:00 م","6:00 م","8:00 م"];
+
+function startBooking(){
+  if(!cartCount()){ toast("اختار تحليل الأول"); go("p-tests"); return; }
+  if(!session){ ui.afterAuth="p-book"; go("p-login"); return; }
+  if(!ui.draft){
+    ui.draft={ mode:"lab", address:"", area:"", date:addDays(todayISO(),1), slot:"", pay:"cash", ref:"", note:"" };
+  }
+  go("p-book");
+}
+
+function screenBook(){
+  var d=ui.draft; if(!d){ return screenTests(); }
+  var items=cartLines();
+  var sub=items.reduce(function(s,i){ return s+i.price; },0);
+  var fee = d.mode==="home" ? homeFee() : 0;
+  var tot = sub+fee;
+  var payOpts=[
+    {k:"cash", t:"كاش عند السحب / الزيارة", on:db.settings.payCash!==false},
+    {k:"insta", t:"تحويل إنستاباي", on:db.settings.payInsta!==false},
+    {k:"vodafone", t:"فودافون كاش", on:db.settings.payVodafone!==false}
+  ].filter(function(o){ return o.on; });
+
+  return barHTML("إتمام الحجز","p-tests")+
+  '<div class="wrap stack">'+
+    '<div class="steps"><i class="on"></i><i class="on"></i><i></i></div>'+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:8px">التحاليل المختارة</div>'+
+      items.map(function(it,i){
+        return '<div class="test"><div style="flex:1"><div class="nm">'+esc(it.name)+'</div></div>'+
+          '<div class="pr">'+money(it.price)+'</div>'+
+          '<button class="btn sm danger" data-act="cart-del" data-id="'+it.testId+'">حذف</button></div>';
+      }).join('')+
+      '<button class="btn ghost sm" data-act="go" data-to="p-tests" style="margin-top:8px">+ ضيف تحليل تاني</button>'+
+    '</div>'+
+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:8px">مكان السحب</div>'+
+      '<div class="seg">'+
+        '<button class="'+(d.mode==="lab"?"on":"")+'" data-act="mode" data-v="lab">في المعمل</button>'+
+        '<button class="'+(d.mode==="home"?"on":"")+'" data-act="mode" data-v="home">سحب من المنزل</button>'+
+      '</div>'+
+      (d.mode==="home"?
+        '<div style="margin-top:12px">'+
+          '<label class="field"><span class="lbl">العنوان بالتفصيل</span>'+
+            '<textarea class="inp" data-act="draft" data-f="address" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة">'+esc(d.address)+'</textarea></label>'+
+          '<label class="field"><span class="lbl">المنطقة</span><input class="inp" data-act="draft" data-f="area" value="'+esc(d.area)+'" placeholder="مثلاً: فيصل"></label>'+
+          '<div class="hint">رسوم السحب من المنزل: '+money(homeFee())+'</div>'+
+        '</div>'
+        : '<div class="hint" style="margin-top:10px">العنوان: '+esc(db.settings.address||"هيتأكد من المعمل")+'</div>')+
+    '</div>'+
+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:8px">اليوم والميعاد</div>'+
+      '<label class="field"><span class="lbl">اليوم</span><input class="inp" type="date" data-act="draft" data-f="date" value="'+esc(d.date)+'" min="'+todayISO()+'"></label>'+
+      '<div class="lbl">الميعاد</div>'+
+      '<div class="row wrap" style="gap:6px">'+
+        SLOTS.map(function(s){ return '<button class="badge '+(d.slot===s?"brand":"")+'" data-act="slot" data-v="'+esc(s)+'">'+esc(s)+'</button>'; }).join('')+
+      '</div>'+
+    '</div>'+
+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:8px">طريقة الدفع</div>'+
+      payOpts.map(function(o){
+        var on=d.pay===o.k;
+        return '<button class="test" style="width:100%;background:none;border:0;padding:10px 0;text-align:right;cursor:pointer" data-act="pay" data-v="'+o.k+'">'+
+          '<span style="width:20px;height:20px;border-radius:50%;border:2px solid '+(on?"#0f766e":"#cbd5d2")+';display:inline-flex;align-items:center;justify-content:center">'+
+          (on?'<span style="width:10px;height:10px;border-radius:50%;background:#0f766e"></span>':'')+'</span>'+
+          '<span style="flex:1;font-weight:600;font-size:14px">'+esc(o.t)+'</span></button>';
+      }).join('')+
+      (d.pay!=="cash"?
+        '<div class="warnbox" style="margin-top:8px">'+
+          (db.settings.wallet?
+            'حوّل على رقم المحفظة: <b class="code">'+esc(db.settings.wallet)+'</b> <button class="btn sm soft" data-act="copy-wallet" style="margin-right:6px">نسخ</button>'
+            : 'المعمل لسه مسجلش رقم المحفظة — اتصل بالمعمل قبل التحويل.')+
+          '<div style="margin-top:6px">وبعد التحويل اكتب رقم العملية هنا، والمعمل هيأكد الدفع.</div>'+
+        '</div>'+
+        '<label class="field" style="margin-top:10px"><span class="lbl">رقم عملية التحويل (اختياري)</span>'+
+        '<input class="inp" data-act="draft" data-f="ref" value="'+esc(d.ref)+'" placeholder="مثال: 123456789"></label>'
+      : '')+
+    '</div>'+
+
+    '<div class="card">'+
+      '<label class="field" style="margin-bottom:0"><span class="lbl">ملاحظات للمعمل (اختياري)</span>'+
+      '<input class="inp" data-act="draft" data-f="note" value="'+esc(d.note)+'" placeholder="مثلاً: صايم من ١٢ ساعة"></label>'+
+    '</div>'+
+
+    '<div class="card">'+
+      '<div class="kv"><span class="k">التحاليل</span><span class="v">'+money(sub)+'</span></div>'+
+      (fee?'<div class="kv"><span class="k">سحب من المنزل</span><span class="v">'+money(fee)+'</span></div>':'')+
+      '<div class="total"><span>الإجمالي</span><span>'+money(tot)+'</span></div>'+
+    '</div>'+
+
+    '<button class="btn" data-act="confirm-booking">تأكيد الحجز</button>'+
+    '<div class="tiny muted center">بالتأكيد إنت موافق إن بياناتك (الاسم والرقم) تظهر للمعمل عشان يتواصل معاك.</div>'+
+  '</div>';
+}
+
+function createBooking(){
+  var d=ui.draft||{};
+  var items=cartLines();
+  if(!items.length){ toast("السلة فاضية"); go("p-tests"); return; }
+  if(!session){ ui.afterAuth="p-book"; go("p-login"); return; }
+  if(!d.date){ toast("اختار اليوم"); return; }
+  if(!d.slot){ toast("اختار الميعاد"); return; }
+  if(d.mode==="home" && !String(d.address||"").trim()){ toast("اكتب عنوان السحب من المنزل"); return; }
+  var sub=items.reduce(function(s,i){ return s+i.price; },0);
+  var fee=d.mode==="home"?homeFee():0;
+  var b={
+    id:uid(), code:"F-"+(db.seq++),
+    patientId:session.id, name:session.name, phone:session.phone,
+    items:items, subtotal:sub, fee:fee, total:sub+fee,
+    mode:d.mode, address:d.address||"", area:d.area||"",
+    date:d.date, slot:d.slot,
+    pay:d.pay||"cash", ref:d.ref||"", payConfirmed:false,
+    status:"new", note:d.note||"",
+    result:{text:"",link:"",at:""},
+    createdAt:nowISO(), updatedAt:nowISO()
+  };
+  db.bookings.push(b);
+  touch("booking",b.id); save();
+  ui.cart={}; ui.draft=null; ui.lastCode=b.code;
+  go("p-done");
+}
+
+function screenDone(){
+  return barHTML("تم الحجز", null, modeChip())+
+  '<div class="wrap stack">'+
+    '<div class="card center" style="padding:26px 16px">'+
+      '<div style="font-size:44px;line-height:1">✅</div>'+
+      '<div class="bold" style="font-size:18px;margin-top:6px">حجزك وصل للمعمل</div>'+
+      '<div class="small muted" style="margin-top:4px">كود الحجز بتاعك</div>'+
+      '<div class="code" style="font-size:26px;color:#0f766e;margin:6px 0 10px">'+esc(ui.lastCode||"")+'</div>'+
+      '<div class="small muted">المعمل هيراجعه ويأكدلك. تقدر تتابع الحالة من «حجوزاتي».</div>'+
+      '<div class="btnrow" style="margin-top:14px">'+
+        '<button class="btn" data-act="go" data-to="p-bookings">حجوزاتي</button>'+
+        '<button class="btn ghost" data-act="copy-code">نسخ الكود</button>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+/* ================= المريض: الدخول ================= */
+function screenLogin(){
+  return barHTML("دخول المريض","p-home")+
+  '<div class="wrap stack">'+
+    '<div class="card">'+
+      '<div class="card-title">ادخل برقمك</div>'+
+      '<div class="small muted" style="margin-bottom:12px">نفس الرقم اللي حجزت بيه، والكود السري بتاعك.</div>'+
+      '<label class="field"><span class="lbl">رقم الموبايل</span><input class="inp" id="li-phone" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(ui.pendingPhone||"")+'"></label>'+
+      '<label class="field"><span class="lbl">الكود السري (4 أرقام)</span><input class="inp" id="li-code" inputmode="numeric" maxlength="4" placeholder="••••"></label>'+
+      '<button class="btn" data-act="do-login">دخول</button>'+
+      '<div class="center small muted" style="margin-top:12px">أول مرة؟ <a href="#" data-act="go" data-to="p-register">سجّل بياناتك</a></div>'+
+    '</div>'+
+  '</div>';
+}
+function screenRegister(){
+  return barHTML("تسجيل جديد","p-login")+
+  '<div class="wrap stack">'+
+    '<div class="card">'+
+      '<div class="card-title">بياناتك</div>'+
+      '<div class="small muted" style="margin-bottom:12px">تتكتب مرة واحدة، وبعدها كل حجوزاتك ونتايجك بتتجمع عندك.</div>'+
+      '<label class="field"><span class="lbl">الاسم</span><input class="inp" id="rg-name" placeholder="الاسم بالكامل"></label>'+
+      '<label class="field"><span class="lbl">رقم الموبايل</span><input class="inp" id="rg-phone" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(ui.pendingPhone||"")+'"></label>'+
+      '<label class="field"><span class="lbl">اختار كود سري (4 أرقام)</span><input class="inp" id="rg-code" inputmode="numeric" maxlength="4" placeholder="••••"><span class="hint">هتستخدمه مع رقمك عشان تشوف حجوزاتك ونتايجك.</span></label>'+
+      '<button class="btn" data-act="do-register">تسجيل</button>'+
+    '</div>'+
+  '</div>';
+}
+function normPhone(p){ return String(p||"").replace(/\D/g,""); }
+function doRegister(){
+  var name=($("#rg-name")||{}).value||"";
+  var phone=normPhone(($("#rg-phone")||{}).value);
+  var code=normPhone(($("#rg-code")||{}).value);
+  name=name.trim();
+  if(name.length<3){ toast("اكتب اسمك"); return; }
+  if(!/^01\d{9}$/.test(phone)){ toast("رقم الموبايل لازم 11 رقم ويبدأ بـ 01"); return; }
+  if(code.length!==4){ toast("الكود 4 أرقام"); return; }
+  var ex=patientByPhone(phone);
+  if(ex){ toast("الرقم ده مسجل قبل كده — ادخل بيه"); ui.pendingPhone=phone; go("p-login"); return; }
+  var p={id:uid(), name:name, phone:phone, code:code, createdAt:nowISO(), updatedAt:nowISO()};
+  db.patients.push(p); touch("patient",p.id); save();
+  setSession(p);
+  var after=ui.afterAuth; ui.afterAuth=null;
+  toast("تم التسجيل ✔");
+  if(after==="p-book"){ startBooking(); } else { go("p-home"); }
+}
+function doLogin(){
+  var phone=normPhone(($("#li-phone")||{}).value);
+  var code=normPhone(($("#li-code")||{}).value);
+  if(!/^01\d{9}$/.test(phone)){ toast("اكتب رقم موبايل صحيح"); return; }
+  var p=patientByPhone(phone);
+  if(!p){ ui.pendingPhone=phone; toast("الرقم مش مسجل — سجّل بياناتك"); go("p-register"); return; }
+  if(String(p.code)!==code){ toast("الكود غلط"); return; }
+  setSession(p);
+  var after=ui.afterAuth; ui.afterAuth=null;
+  if(after==="p-book"){ startBooking(); } else { go("p-bookings"); }
+}
+
+/* ================= المريض: الحجوزات ================= */
+function myBookings(){
+  if(!session) return [];
+  return db.bookings.filter(function(b){ return b.patientId===session.id; })
+    .sort(function(a,b){ return (b.createdAt||"").localeCompare(a.createdAt||""); });
+}
+function screenBookings(){
+  var list=myBookings();
+  return barHTML("حجوزاتي","p-home",modeChip())+
+  '<div class="wrap stack">'+
+    (!session?
+      '<div class="card center"><div class="small muted" style="margin-bottom:10px">ادخل برقمك عشان تشوف حجوزاتك ونتايجك.</div>'+
+      '<div class="btnrow"><button class="btn" data-act="go" data-to="p-login">دخول</button><button class="btn ghost" data-act="go" data-to="p-register">تسجيل</button></div></div>'
+      : (list.length? list.map(bookingCard).join('') :
+        '<div class="empty"><div class="big">🧪</div>مفيش حجوزات لسه<br><button class="btn" style="margin-top:12px;max-width:220px" data-act="go" data-to="p-tests">احجز أول تحليل</button></div>'))+
+  '</div>';
+}
+function bookingCard(b){
+  var s=statusInfo(b);
+  return '<button class="card" style="width:100%;text-align:right;cursor:pointer" data-act="open-booking" data-id="'+b.id+'">'+
+    '<div class="row"><div style="flex:1"><span class="code" style="color:#0f766e">'+esc(b.code)+'</span> '+
+      '<span class="badge '+s.st.c+'">'+s.st.t+'</span></div>'+
+      '<div class="bold">'+money(b.total)+'</div></div>'+
+    '<div class="small muted" style="margin-top:4px">'+esc(fmtDate(b.date))+' · '+esc(b.slot)+' · '+(b.mode==="home"?"سحب من المنزل":"في المعمل")+'</div>'+
+    '<div class="small" style="margin-top:4px">'+esc(b.items.map(function(i){return i.name;}).join(" + "))+'</div>'+
+    (b.status==="ready"?'<div class="okbox" style="margin-top:8px">النتيجة جاهزة — اضغط تشوفها</div>':'')+
+  '</button>';
+}
+function screenBookingDetail(){
+  var b=getBooking(route.id||"")||null;
+  if(!b) return barHTML("الحجز","p-bookings")+'<div class="wrap"><div class="empty">الحجز مش موجود</div></div>';
+  var s=statusInfo(b);
+  var canCancel = b.status==="new"||b.status==="confirmed";
+  return barHTML(b.code,"p-bookings",'<span class="badge '+s.st.c+'">'+s.st.t+'</span>')+
+  '<div class="wrap stack">'+
+    '<div class="card">'+
+      '<div class="row"><div style="flex:1"><div class="bold">'+esc(b.name)+'</div><div class="small muted">'+esc(b.phone)+'</div></div><div class="bold" style="font-size:17px">'+money(b.total)+'</div></div>'+
+      '<div class="hr"></div>'+
+      '<div class="kv"><span class="k">اليوم</span><span class="v">'+esc(fmtDate(b.date))+'</span></div>'+
+      '<div class="kv"><span class="k">الميعاد</span><span class="v">'+esc(b.slot)+'</span></div>'+
+      '<div class="kv"><span class="k">المكان</span><span class="v">'+(b.mode==="home"?"سحب من المنزل":"في المعمل")+'</span></div>'+
+      (b.mode==="home"?'<div class="kv"><span class="k">العنوان</span><span class="v">'+esc(b.address)+(b.area?" - "+esc(b.area):"")+'</span></div>':'')+
+      '<div class="kv"><span class="k">الدفع</span><span class="v">'+esc(payLabel(b.pay))+'</span></div>'+
+      '<div class="kv"><span class="k">حالة الدفع</span><span class="v"><span class="'+s.pay.c+'">'+s.pay.t+'</span></span></div>'+
+      (b.note?'<div class="kv"><span class="k">ملاحظات</span><span class="v">'+esc(b.note)+'</span></div>':'')+
+    '</div>'+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:6px">التحاليل</div>'+
+      b.items.map(function(i){ return '<div class="kv"><span class="k">'+esc(i.name)+'</span><span class="v">'+money(i.price)+'</span></div>'; }).join('')+
+      (b.fee?'<div class="kv"><span class="k">سحب من المنزل</span><span class="v">'+money(b.fee)+'</span></div>':'')+
+      '<div class="total"><span>الإجمالي</span><span>'+money(b.total)+'</span></div>'+
+    '</div>'+
+    (b.status==="ready"?
+      '<div class="card"><div class="card-title" style="margin-bottom:6px">نتيجتك</div>'+
+        '<div class="resultbox"><div class="rt">'+esc(b.items.map(function(i){return i.name;}).join(" + "))+'</div>'+
+        '<div class="rx">'+esc((b.result&&b.result.text)||"النتيجة مرفوعة من المعمل — اضغط على اللينك تحت.")+'</div>'+
+        (b.result&&b.result.link?'<a class="btn ghost" style="margin-top:10px" href="'+esc(b.result.link)+'" target="_blank" rel="noopener">فتح ملف النتيجة</a>':'')+
+        '</div>'+
+        '<div class="tiny muted" style="margin-top:8px">تاريخ الرفع: '+esc(fmtDT(b.result&&b.result.at))+'</div>'+
+      '</div>'
+      : '<div class="card flat small muted">النتيجة هتظهر هنا أول ما المعمل يرفعها. الحالة دلوقتي: <b>'+s.st.t+'</b></div>')+
+    (canCancel?'<button class="btn danger" data-act="cancel-booking" data-id="'+b.id+'">إلغاء الحجز</button>':'')+
+  '</div>';
+}
+function screenAccount(){
+  var p=session?me():null;
+  var count=p?myBookings().length:0;
+  return barHTML("حسابي","p-home",modeChip())+
+  '<div class="wrap stack">'+
+    (p?
+      '<div class="card"><div class="row"><div class="ic" style="width:46px;height:46px;border-radius:14px;background:#e4f3f0;display:flex;align-items:center;justify-content:center;color:#0f766e">'+IC.pat+'</div>'+
+      '<div style="flex:1"><div class="bold">'+esc(p.name)+'</div><div class="small muted">'+esc(p.phone)+'</div></div>'+
+      '<span class="badge brand">'+count+' حجز</span></div></div>'+
+      '<button class="btn ghost" data-act="logout">خروج</button>'
+      : '<div class="card center"><div class="small muted" style="margin-bottom:10px">إنت مش مسجل دخول.</div>'+
+        '<div class="btnrow"><button class="btn" data-act="go" data-to="p-login">دخول</button><button class="btn ghost" data-act="go" data-to="p-register">تسجيل</button></div></div>')+
+    '<div class="card">'+
+      '<div class="kv"><span class="k">المعمل</span><span class="v">'+esc(db.settings.labName)+'</span></div>'+
+      (db.settings.phone?'<div class="kv"><span class="k">تليفون المعمل</span><span class="v"><a href="tel:'+esc(db.settings.phone)+'">'+esc(db.settings.phone)+'</a></span></div>':'')+
+      '<div class="kv"><span class="k">المواعيد</span><span class="v" style="max-width:60%">'+esc(db.settings.hours)+'</span></div>'+
+      (db.settings.address?'<div class="kv"><span class="k">العنوان</span><span class="v" style="max-width:60%">'+esc(db.settings.address)+'</span></div>':'')+
+    '</div>'+
+    '<div class="card flat tiny muted">بياناتك محفوظة على الجهاز ده. لو غيّرت الموبايل، سجّل بنفس الرقم تاني.</div>'+
+  '</div>';
+}
+</script>
+<script>
+/* ================= المعمل ================= */
+function screenLabPin(){
+  return barHTML("دخول المعمل","choose")+
+  '<div class="wrap stack">'+
+    '<div class="card center" style="padding:24px 16px">'+
+      '<div style="width:56px;height:56px;border-radius:18px;background:#fdf2d0;color:#a16207;display:flex;align-items:center;justify-content:center;margin:0 auto 10px">'+IC.lab+'</div>'+
+      '<div class="bold" style="font-size:17px">نسخة المعمل</div>'+
+      '<div class="small muted" style="margin-bottom:14px">ادخل الرقم السري عشان تعدّل الأسعار وتشوف الحجوزات.</div>'+
+      '<input class="inp center" id="pin" inputmode="numeric" maxlength="8" placeholder="••••" style="font-size:24px;letter-spacing:8px;text-align:center">'+
+      '<button class="btn" style="margin-top:12px" data-act="do-pin">دخول</button>'+
+    '</div>'+
+    '<button class="btn ghost" data-act="go" data-to="p-home">رجوع لنسخة المريض</button>'+
+  '</div>';
+}
+function doPin(){
+  var v=normPhone(($("#pin")||{}).value);
+  if(v && v===String(db.settings.labPin)){ labAuthed=true; go("lab-bookings"); }
+  else toast("الرقم السري غلط");
+}
+function labStats(){
+  var today=todayISO();
+  var t=db.bookings.filter(function(b){ return b.date===today && b.status!=="cancelled"; });
+  var pending=db.bookings.filter(function(b){ return b.pay!=="cash" && !b.payConfirmed && b.status!=="cancelled"; });
+  var ready=db.bookings.filter(function(b){ return b.status==="ready"; });
+  var sum=t.reduce(function(s,b){ return s+(Number(b.total)||0); },0);
+  return {today:t.length, pending:pending.length, ready:ready.length, sum:sum};
+}
+function labBookingsList(){
+  var q=ui.labQ.trim().toLowerCase();
+  var list=db.bookings.slice().sort(function(a,b){ return (b.createdAt||"").localeCompare(a.createdAt||""); });
+  if(ui.labTab!=="all"){ list=list.filter(function(b){ return b.status===ui.labTab; }); }
+  if(q){ list=list.filter(function(b){
+    return (b.name||"").toLowerCase().indexOf(q)>=0 || (b.phone||"").indexOf(q)>=0 || (b.code||"").toLowerCase().indexOf(q)>=0;
+  }); }
+  return list;
+}
+function screenLabBookings(){
+  var st=labStats();
+  var list=labBookingsList();
+  var tabs=[["all","الكل"],["new","جديد"],["confirmed","مؤكد"],["collected","مسحوب"],["ready","جاهز"],["cancelled","ملغي"]];
+  return barHTML("حجوزات المعمل", null, '<button class="btn sm ghost" data-act="lab-exit">خروج</button>')+
+  '<div class="wrap stack">'+
+    '<div class="row" style="gap:8px">'+
+      '<div class="card tight" style="flex:1;text-align:center"><div class="bold" style="font-size:19px;color:#0f766e">'+st.today+'</div><div class="tiny muted">حجوزات النهارده</div></div>'+
+      '<div class="card tight" style="flex:1;text-align:center"><div class="bold" style="font-size:19px;color:#a16207">'+st.pending+'</div><div class="tiny muted">بانتظار الدفع</div></div>'+
+      '<div class="card tight" style="flex:1;text-align:center"><div class="bold" style="font-size:19px;color:#15803d">'+st.ready+'</div><div class="tiny muted">نتايج جاهزة</div></div>'+
+    '</div>'+
+    '<div class="card tight row"><span class="small muted">إجمالي حجوزات النهارده</span><span class="spacer"></span><b>'+money(st.sum)+'</b></div>'+
+    '<div class="searchbox">'+IC.search+'<input class="inp" id="labq" data-act="labq" placeholder="دوّر بالاسم أو الرقم أو الكود" value="'+esc(ui.labQ)+'"></div>'+
+    '<div class="row wrap" style="gap:6px">'+
+      tabs.map(function(t){ return '<button class="badge '+(ui.labTab===t[0]?"brand":"")+'" data-act="labtab" data-v="'+t[0]+'">'+t[1]+'</button>'; }).join('')+
+    '</div>'+
+    (list.length? list.map(labBookingCard).join('') :
+      '<div class="empty"><div class="big">📋</div>مفيش حجوزات في القسم ده<br><span class="tiny">اعمل حجز من نسخة المريض وهتلاقيه هنا فورًا.</span></div>')+
+  '</div>';
+}
+function labBookingCard(b){
+  var s=statusInfo(b);
+  return '<div class="card">'+
+    '<div class="row"><div style="flex:1">'+
+      '<span class="code" style="color:#0f766e">'+esc(b.code)+'</span> <span class="badge '+s.st.c+'">'+s.st.t+'</span> <span class="badge '+s.pay.c+'">'+s.pay.t+'</span>'+
+      '<div class="bold" style="margin-top:6px">'+esc(b.name)+'</div>'+
+      '<div class="small muted"><a href="tel:'+esc(b.phone)+'">'+esc(b.phone)+'</a></div>'+
+    '</div><div class="bold">'+money(b.total)+'</div></div>'+
+    '<div class="small" style="margin-top:8px">'+esc(b.items.map(function(i){return i.name;}).join(" + "))+'</div>'+
+    '<div class="small muted" style="margin-top:2px">'+esc(fmtDate(b.date))+' · '+esc(b.slot)+' · '+(b.mode==="home"?"سحب من المنزل":"في المعمل")+' · '+esc(payLabel(b.pay))+'</div>'+
+    (b.mode==="home"?'<div class="small" style="margin-top:4px">📍 '+esc(b.address)+(b.area?" - "+esc(b.area):"")+'</div>':'')+
+    (b.ref?'<div class="small" style="margin-top:4px">رقم عملية التحويل: <b class="code">'+esc(b.ref)+'</b></div>':'')+
+    (b.note?'<div class="small muted" style="margin-top:4px">ملاحظة: '+esc(b.note)+'</div>':'')+
+    (b.status==="ready"&&b.result&&b.result.link?'<div class="small" style="margin-top:4px">ملف النتيجة: <a href="'+esc(b.result.link)+'" target="_blank" rel="noopener">فتح</a></div>':'')+
+    '<div class="btnrow" style="margin-top:10px">'+
+      (b.pay!=="cash" && !b.payConfirmed ? '<button class="btn sm soft" data-act="pay-ok" data-id="'+b.id+'">تأكيد الدفع</button>':'')+
+      (b.status==="new" ? '<button class="btn sm soft" data-act="set-status" data-id="'+b.id+'" data-v="confirmed">تأكيد الحجز</button>':'')+
+      (b.status==="confirmed" ? '<button class="btn sm soft" data-act="set-status" data-id="'+b.id+'" data-v="collected">تم سحب العينة</button>':'')+
+      (b.status!=="cancelled" ? '<button class="btn sm" data-act="open-result" data-id="'+b.id+'">رفع النتيجة</button>':'')+
+      '<button class="btn sm ghost" data-act="wa" data-id="'+b.id+'">واتساب</button>'+
+      (b.status!=="cancelled" && b.status!=="ready" ? '<button class="btn sm danger" data-act="cancel-booking" data-id="'+b.id+'">إلغاء</button>':'')+
+    '</div>'+
+  '</div>';
+}
+function screenLabTests(){
+  var list=db.tests.slice().sort(function(a,b){ return (a.cat||"").localeCompare(b.cat||"") || (Number(a.price)||0)-(Number(b.price)||0); });
+  return barHTML("التحاليل والأسعار", null, '<button class="btn sm" data-act="test-new">+ تحليل</button>')+
+  '<div class="wrap stack">'+
+    '<div class="card flat small muted">عدّل السعر أو الاسم على طول — التغيير يظهر للمريض فورًا.</div>'+
+    '<div class="card">'+
+      (list.length? list.map(function(t){
+        return '<div class="test">'+
+          '<div style="flex:1"><div class="nm">'+esc(t.name)+(t.active===false?' <span class="badge red">موقوف</span>':'')+'</div>'+
+          '<div class="meta">'+esc(t.hours||"")+(t.cat?' · '+esc(t.cat):'')+'</div></div>'+
+          '<div class="pr">'+money(t.price)+'</div>'+
+          '<button class="btn sm ghost" data-act="test-edit" data-id="'+t.id+'">تعديل</button>'+
+        '</div>';
+      }).join('') : '<div class="empty">مفيش تحاليل — اضغط «+ تحليل»</div>')+
+    '</div>'+
+  '</div>';
+}
+function screenTestEdit(){
+  var t=ui.editingTest && ui.editingTest.id ? getTest(ui.editingTest.id) : null;
+  var d = t || {name:"",price:"",hours:"",cat:"",active:true};
+  var isNew=!t;
+  return barHTML(isNew?"تحليل جديد":"تعديل تحليل","lab-tests")+
+  '<div class="wrap stack">'+
+    '<div class="card">'+
+      '<label class="field"><span class="lbl">اسم التحليل</span><input class="inp" id="te-name" value="'+esc(d.name)+'" placeholder="مثلاً: صورة دم كاملة"></label>'+
+      '<label class="field"><span class="lbl">السعر (جنيه)</span><input class="inp" id="te-price" inputmode="numeric" value="'+esc(d.price)+'" placeholder="150"></label>'+
+      '<label class="field"><span class="lbl">مدة النتيجة</span><input class="inp" id="te-hours" value="'+esc(d.hours||"")+'" placeholder="ساعة / 24 ساعة / 3 أيام"></label>'+
+      '<label class="field"><span class="lbl">القسم</span><input class="inp" id="te-cat" value="'+esc(d.cat||"")+'" placeholder="تحاليل عامة / هرمونات / فيتامينات"></label>'+
+      '<label class="row" style="gap:8px;margin-top:4px"><input type="checkbox" id="te-active" '+(d.active!==false?"checked":"")+' style="width:20px;height:20px"><span class="small">ظاهر للمرضى في القايمة</span></label>'+
+      '<button class="btn" style="margin-top:14px" data-act="test-save">حفظ</button>'+
+      (isNew?'':'<button class="btn danger" style="margin-top:8px" data-act="test-del" data-id="'+d.id+'">حذف التحليل</button>')+
+    '</div>'+
+  '</div>';
+}
+function saveTest(){
+  var name=($("#te-name")||{}).value||"";
+  var price=Number(($("#te-price")||{}).value||0);
+  var hours=($("#te-hours")||{}).value||"";
+  var cat=($("#te-cat")||{}).value||"";
+  var active=!!(($("#te-active")||{}).checked);
+  name=name.trim();
+  if(name.length<2){ toast("اكتب اسم التحليل"); return; }
+  if(!price || price<0){ toast("اكتب سعر صحيح"); return; }
+  var t=ui.editingTest&&ui.editingTest.id?getTest(ui.editingTest.id):null;
+  if(t){ t.name=name; t.price=price; t.hours=hours; t.cat=cat; t.active=active; t.updatedAt=nowISO(); touch("test",t.id); }
+  else { t={id:uid(),name:name,price:price,hours:hours,cat:cat,active:active,updatedAt:nowISO()}; db.tests.push(t); touch("test",t.id); }
+  save(); ui.editingTest=null; toast("اتحفظ ✔"); go("lab-tests");
+}
+
+/* ---------- رفع النتيجة ---------- */
+function openResultSheet(id){
+  var b=getBooking(id); if(!b) return;
+  var r=b.result||{};
+  $("#sheet").innerHTML='<div class="sheetmask" data-act="close-sheet">'+
+    '<div class="sheet">'+
+      '<h3>رفع نتيجة — <span class="code">'+esc(b.code)+'</span></h3>'+
+      '<div class="small muted" style="margin-bottom:10px">'+esc(b.name)+' · '+esc(b.items.map(function(i){return i.name;}).join(" + "))+'</div>'+
+      '<label class="field"><span class="lbl">النتيجة (نص مختصر)</span><textarea class="inp" id="res-text" placeholder="مثال: كل القيم طبيعية — Hb 13.5، WBC 7.2">'+esc(r.text||"")+'</textarea></label>'+
+      '<label class="field"><span class="lbl">لينك ملف النتيجة (PDF) — اختياري</span><input class="inp" id="res-link" value="'+esc(r.link||"")+'" placeholder="https://..."></label>'+
+      '<div class="hint" style="margin-bottom:12px">لو النتيجة ورقة، صوّرها وارفعها على Google Drive أو WhatsApp وارفع اللينك هنا.</div>'+
+      '<button class="btn" data-act="save-result" data-id="'+b.id+'">حفظ ونشر للمريض</button>'+
+      '<button class="btn ghost" style="margin-top:8px" data-act="close-sheet">إلغاء</button>'+
+    '</div></div>';
+}
+function saveResult(id){
+  var b=getBooking(id); if(!b) return;
+  var text=($("#res-text")||{}).value||"";
+  var link=(($("#res-link")||{}).value||"").trim();
+  if(!text.trim() && !link){ toast("اكتب النتيجة أو حط لينك"); return; }
+  b.result={text:text.trim(), link:link, at:nowISO()};
+  b.status="ready"; b.updatedAt=nowISO();
+  touch("booking",b.id); save();
+  $("#sheet").innerHTML=""; refresh(); toast("النتيجة اترفعت للمريض ✔");
+}
+
+/* ---------- الإعدادات ---------- */
+function screenLabSettings(){
+  var s=db.settings;
+  var syncTxt = s.syncUrl ? (syncState.lastErr? "خطأ: "+syncState.lastErr : (syncState.lastAt? "آخر مزامنة: "+fmtDT(syncState.lastAt) : "متصل — لسه ما زامنش")) : "مقفول (البيانات على الجهاز بس)";
+  return barHTML("إعدادات المعمل", null, '<button class="btn sm ghost" data-act="lab-exit">خروج</button>')+
+  '<div class="wrap stack">'+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:10px">بيانات المعمل</div>'+
+      '<label class="field"><span class="lbl">اسم المعمل</span><input class="inp" data-act="set" data-f="labName" value="'+esc(s.labName)+'"></label>'+
+      '<label class="field"><span class="lbl">تليفون</span><input class="inp" data-act="set" data-f="phone" inputmode="tel" value="'+esc(s.phone)+'" placeholder="01000000000"></label>'+
+      '<label class="field"><span class="lbl">عنوان المعمل</span><input class="inp" data-act="set" data-f="address" value="'+esc(s.address)+'" placeholder="الشارع - المنطقة"></label>'+
+      '<label class="field"><span class="lbl">مواعيد العمل</span><input class="inp" data-act="set" data-f="hours" value="'+esc(s.hours)+'"></label>'+
+      '<label class="field" style="margin-bottom:0"><span class="lbl">رقم المحفظة (إنستاباي / فودافون كاش)</span><input class="inp" data-act="set" data-f="wallet" inputmode="tel" value="'+esc(s.wallet)+'" placeholder="01xxxxxxxxx"><span class="hint">ده الرقم اللي المريض هيحوّل عليه. سيبته فاضي لحد ما تحدده.</span></label>'+
+    '</div>'+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:10px">الحجز والدفع</div>'+
+      '<label class="field"><span class="lbl">رسوم السحب من المنزل (جنيه)</span><input class="inp" data-act="set" data-f="homeFee" inputmode="numeric" value="'+esc(s.homeFee)+'"></label>'+
+      '<label class="row" style="gap:8px;margin-bottom:8px"><input type="checkbox" data-act="settoggle" data-f="payCash" '+(s.payCash!==false?"checked":"")+' style="width:20px;height:20px"><span class="small">كاش عند السحب / الزيارة</span></label>'+
+      '<label class="row" style="gap:8px;margin-bottom:8px"><input type="checkbox" data-act="settoggle" data-f="payInsta" '+(s.payInsta!==false?"checked":"")+' style="width:20px;height:20px"><span class="small">تحويل إنستاباي</span></label>'+
+      '<label class="row" style="gap:8px"><input type="checkbox" data-act="settoggle" data-f="payVodafone" '+(s.payVodafone!==false?"checked":"")+' style="width:20px;height:20px"><span class="small">فودافون كاش</span></label>'+
+    '</div>'+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:10px">إعلان للعملاء (اختياري)</div>'+
+      '<label class="field" style="margin-bottom:0"><textarea class="inp" data-act="set" data-f="announcement" placeholder="مثال: خصم 15% على الباقات الشهرية خلال ديسمبر">'+esc(s.announcement)+'</textarea></label>'+
+    '</div>'+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:10px">الرقم السري</div>'+
+      '<label class="field" style="margin-bottom:0"><input class="inp" data-act="set" data-f="labPin" inputmode="text" maxlength="15" value="'+esc(s.labPin)+'"><span class="hint">الرقم اللي بتدخل بيه على نسخة المعمل.</span></label>'+
+    '</div>'+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:6px">المزامنة بين الأجهزة</div>'+
+      '<div class="small '+(s.syncUrl?"okbox":"warnbox")+'" style="margin-bottom:10px">'+esc(syncTxt)+'</div>'+
+      '<label class="field"><span class="lbl">رابط Apps Script</span><input class="inp" data-act="set" data-f="syncUrl" value="'+esc(s.syncUrl)+'" placeholder="https://script.google.com/macros/s/.../exec"><span class="hint">الخطوات في ملف code.gs اللي اتبعتلك. من غيره، البيانات بتفضل على الجهاز ده بس.</span></label>'+
+      '<div class="btnrow"><button class="btn sm" data-act="sync-now">زامن دلوقتي</button><button class="btn sm ghost" data-act="sync-help">إزاي أعمله؟</button></div>'+
+    '</div>'+
+    '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:6px">نسخة احتياطية</div>'+
+      '<div class="small muted" style="margin-bottom:10px">انسخ النص واحفظه في واتساب عندك، ولو غيّرت الموبايل الصقه هنا واستعيد.</div>'+
+      '<textarea class="inp" id="backup" placeholder="اضغط «تصدير» لعرض البيانات هنا" style="min-height:90px;font-size:12px"></textarea>'+
+      '<div class="btnrow" style="margin-top:10px"><button class="btn sm soft" data-act="backup-export">تصدير</button><button class="btn sm ghost" data-act="backup-import">استعادة من النص</button></div>'+
+    '</div>'+
+    '<div class="card flat tiny muted">عدد الحجوزات: '+db.bookings.length+' · عدد المرضى: '+db.patients.length+' · عدد التحاليل: '+db.tests.length+'</div>'+
+  '</div>';
+}
+</script>
+<script>
+/* ================= الرسم ================= */
+var NAV_SCREENS=["p-home","p-tests","p-bookings","p-account","lab-bookings","lab-tests","lab-settings"];
+function navHTML(){
+  var isLab = route.screen.indexOf("lab")===0;
+  var items = isLab
+    ? [["lab-bookings","الحجوزات",IC.cal],["lab-tests","التحاليل",IC.flask],["lab-settings","الإعدادات",IC.gear]]
+    : [["p-home","الرئيسية",IC.home],["p-tests","التحاليل",IC.flask],["p-bookings","حجوزاتي",IC.cal],["p-account","حسابي",IC.user]];
+  return '<div class="nav">'+items.map(function(it){
+    var on = route.screen===it[0] || (route.screen==="p-booking"&&it[0]==="p-bookings");
+    return '<button class="'+(on?"on":"")+'" data-act="nav" data-to="'+it[0]+'">'+it[2]+'<span>'+it[1]+'</span></button>';
+  }).join("")+'</div>';
+}
+function screenHTML(s){
+  switch(s){
+    case "choose": return screenChoose();
+    case "p-home": return screenPatientHome();
+    case "p-tests": return screenTests();
+    case "p-book": return screenBook();
+    case "p-done": return screenDone();
+    case "p-login": return screenLogin();
+    case "p-register": return screenRegister();
+    case "p-bookings": return screenBookings();
+    case "p-booking": return screenBookingDetail();
+    case "p-account": return screenAccount();
+    case "lab-pin": return screenLabPin();
+    case "lab-bookings": return labAuthed? screenLabBookings() : screenLabPin();
+    case "lab-tests": return labAuthed? screenLabTests() : screenLabPin();
+    case "lab-test-edit": return labAuthed? screenTestEdit() : screenLabPin();
+    case "lab-settings": return labAuthed? screenLabSettings() : screenLabPin();
+    default: return screenChoose();
+  }
+}
+function render(){
+  var s=route.screen;
+  if(!labAuthed && s.indexOf("lab-")===0 && s!=="lab-pin") s=route.screen="lab-pin";
+  var html=screenHTML(s);
+  var showNav = NAV_SCREENS.indexOf(s)>=0 && !(s.indexOf("lab")===0 && !labAuthed);
+  $("#app").innerHTML = html + (showNav?navHTML():"");
+  if(ui.focusId){
+    var n=document.getElementById(ui.focusId);
+    if(n){ try{ n.focus(); if(n.setSelectionRange && n.type!=="date" && n.type!=="checkbox"){ n.setSelectionRange(n.value.length,n.value.length); } }catch(e){} }
+    ui.focusId=null;
+  }
+}
+
+/* ================= الأحداث ================= */
+function closeSheet(){ $("#sheet").innerHTML=""; }
+function setDraft(f,v){ if(!ui.draft) ui.draft={mode:"lab",address:"",area:"",date:addDays(todayISO(),1),slot:"",pay:"cash",ref:"",note:""}; ui.draft[f]=v; }
+function setSetting(f,v){
+  if(f==="homeFee") v=Number(String(v).replace(/[^\d]/g,""))||0;
+  db.settings[f]=v; touch("settings","lab"); save(true); scheduleSync();
+}
+function waMessage(b){
+  var lines=[db.settings.labName, "أهلاً "+b.name+"،"];
+  if(b.status==="ready"){
+    lines.push("نتيجة حجزك ("+b.code+") جاهزة.");
+    lines.push("التحاليل: "+b.items.map(function(i){return i.name;}).join(" + "));
+    if(b.result&&b.result.link) lines.push("النتيجة: "+b.result.link);
+    else if(b.result&&b.result.text) lines.push("النتيجة: "+b.result.text);
+  } else {
+    lines.push("حجزك ("+b.code+") يوم "+fmtDate(b.date)+" الساعة "+b.slot+" — "+(b.mode==="home"?"سحب من المنزل":"في المعمل")+".");
+    lines.push("التحاليل: "+b.items.map(function(i){return i.name;}).join(" + "));
+    lines.push("الإجمالي: "+money(b.total)+" — "+payLabel(b.pay));
+  }
+  return lines.join("\n");
+}
+function openWhatsApp(b){
+  var ph=String(b.phone||"").replace(/\D/g,"");
+  if(ph.indexOf("0")===0) ph="2"+ph;
+  var url="https://wa.me/"+ph+"?text="+encodeURIComponent(waMessage(b));
+  window.open(url,"_blank");
+}
+
+document.addEventListener("click", function(e){
+  var el=e.target.closest("[data-act]");
+  if(!el) return;
+  var act=el.getAttribute("data-act");
+  var id=el.getAttribute("data-id");
+  var v=el.getAttribute("data-v");
+  var b=id?getBooking(id):null;
+  switch(act){
+    case "go": {
+      var to=el.getAttribute("data-to");
+      if(to==="p-book"){ startBooking(); return; }
+      if(to==="p-bookings" && !session){ go("p-bookings"); return; }
+      closeSheet(); go(to); return;
+    }
+    case "nav": closeSheet(); go(el.getAttribute("data-to")); return;
+    case "start-booking": startBooking(); return;
+    case "cart-add": ui.cart[id]=(ui.cart[id]||0)+1; refresh(); toast("اتضاف للسلة"); return;
+    case "cart-del": delete ui.cart[id]; refresh(); return;
+    case "cat": ui.cat=v||""; refresh(); return;
+    case "mode": setDraft("mode",v); refresh(); return;
+    case "slot": setDraft("slot",v); refresh(); return;
+    case "pay": setDraft("pay",v); refresh(); return;
+    case "copy-wallet": copyText(db.settings.wallet); return;
+    case "copy-code": copyText(ui.lastCode||""); return;
+    case "confirm-booking": createBooking(); return;
+    case "do-login": doLogin(); return;
+    case "do-register": doRegister(); return;
+    case "logout": setSession(null); toast("خرجت"); go("p-home"); return;
+    case "open-booking": route.id=id; go("p-booking"); return;
+    case "cancel-booking": {
+      if(!b) return;
+      var ok=true; try{ ok=window.confirm("متأكد إنك عايز تلغي الحجز "+b.code+"؟"); }catch(err){ ok=true; }
+      if(!ok) return;
+      b.status="cancelled"; b.updatedAt=nowISO(); touch("booking",b.id); save(); refresh(); toast("الحجز اتلغى"); return;
+    }
+    case "do-pin": doPin(); return;
+    case "lab-exit": labAuthed=false; go("choose"); return;
+    case "pay-ok": if(b){ b.payConfirmed=true; b.updatedAt=nowISO(); touch("booking",b.id); save(); refresh(); toast("الدفع اتأكد ✔"); } return;
+    case "set-status": if(b){ b.status=v; b.updatedAt=nowISO(); touch("booking",b.id); save(); refresh(); toast("اتحدثت الحالة"); } return;
+    case "open-result": openResultSheet(id); return;
+    case "save-result": saveResult(id); return;
+    case "close-sheet": {
+      if(el.className && String(el.className).indexOf("sheetmask")>=0 && e.target!==el) return;
+      closeSheet(); return;
+    }
+    case "wa": if(b) openWhatsApp(b); return;
+    case "test-new": ui.editingTest={}; go("lab-test-edit"); return;
+    case "test-edit": ui.editingTest={id:id}; go("lab-test-edit"); return;
+    case "test-save": saveTest(); return;
+    case "test-del": {
+      var t=getTest(id); if(!t) return;
+      var ok2=true; try{ ok2=window.confirm("تحذف التحليل «"+t.name+"»؟"); }catch(err){ ok2=true; }
+      if(!ok2) return;
+      db.tests=db.tests.filter(function(x){ return x.id!==id; });
+      db.bookings.forEach(function(x){ /* keep history */ });
+      save(); ui.editingTest=null; toast("اتحذف"); go("lab-tests"); return;
+    }
+    case "sync-now": if(!syncUrl()){ toast("حط رابط Apps Script الأول"); return; } toast("بيزامن..."); syncNow().then(function(ok){ toast(ok?"اتزامن ✔":"فشلت المزامنة"); }); return;
+    case "sync-help": syncHelpSheet(); return;
+    case "backup-export": { var ta=$("#backup"); if(ta){ ta.value=JSON.stringify(db); toast("اتنسخ من الصندوق — انسخه واحفظه"); } return; }
+    case "backup-import": {
+      var ta2=$("#backup"); if(!ta2||!ta2.value.trim()){ toast("الصق النص الأول"); return; }
+      try{
+        var d2=migrate(JSON.parse(ta2.value));
+        db=d2; save(true); toast("اتاستعادت ✔"); render();
+      }catch(err){ toast("النص مش صالح"); }
+      return;
+    }
+  }
+});
+
+document.addEventListener("input", function(e){
+  var el=e.target;
+  if(!el || !el.getAttribute) return;
+  var act=el.getAttribute("data-act");
+  if(act==="q"){ ui.q=el.value; ui.focusId="q"; refresh(); return; }
+  if(act==="labq"){ ui.labQ=el.value; ui.focusId="labq"; refresh(); return; }
+  if(act==="draft"){ setDraft(el.getAttribute("data-f"), el.value); return; }
+  if(act==="set"){ setSetting(el.getAttribute("data-f"), el.value); return; }
+  if(act==="settoggle"){ setSetting(el.getAttribute("data-f"), el.checked); return; }
+});
+document.addEventListener("keydown", function(e){
+  if(e.key!=="Enter") return;
+  var t=e.target; if(!t || !t.id) return;
+  if(t.id==="pin"){ e.preventDefault(); doPin(); }
+  if(t.id==="li-code"||t.id==="li-phone"){ e.preventDefault(); doLogin(); }
+  if(t.id==="rg-code"){ e.preventDefault(); doRegister(); }
+});
+
+function syncHelpSheet(){
+  $("#sheet").innerHTML='<div class="sheetmask" data-act="close-sheet">'+
+  '<div class="sheet">'+
+    '<h3>إزاي تخلي المعمل والمريض يشوفوا نفس البيانات</h3>'+
+    '<div class="small" style="line-height:1.9">'+
+      '١. افتح Google Sheets جديد باسم «الفريدة».<br>'+
+      '٢. من القايمة: Extensions ← Apps Script.<br>'+
+      '٣. امسح الكود اللي موجود، والصق كود <b>code.gs</b> اللي جالك مع الملف.<br>'+
+      '٤. اضغط Deploy ← New deployment ← Web app.<br>'+
+      '٥. خلّي «Execute as: Me» و«Who has access: Anyone».<br>'+
+      '٦. انسخ لينك الـ Web app (بينتهي بـ /exec) والصقه في خانة المزامنة هنا.<br>'+
+      '٧. نفس اللينك يتحط في الأبلكيشن على موبايل المريض — وكده الاتنين على نفس البيانات.'+
+    '</div>'+
+    '<button class="btn" style="margin-top:14px" data-act="close-sheet">تمام</button>'+
+  '</div></div>';
+}
+
+/* ================= التشغيل ================= */
+render();
+(function bootSync(){
+  if(!syncUrl()) return;
+  setTimeout(function(){ syncNow(); }, 600);
+  setInterval(function(){ if(!document.hidden) syncNow(); }, 45000);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) syncNow(); });
+})();
+</script>
+</body>
+</html>
