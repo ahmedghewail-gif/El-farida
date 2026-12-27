@@ -285,7 +285,8 @@ function seedTests(){
     t("مخزون الحديد (فيريتين)",350,"24 ساعة","فيتامينات")
   ];
 }
-var SYNC_DEFAULT="https://script.google.com/macros/s/AKfycbxYlOOL6jzwbeResGJCLEqzRxQyCOLT3QSYGJ4D-jRiOEcfPtmatklwahtxRyS-nLwP/exec";
+var SYNC_DEFAULT="https://script.google.com/macros/s/AKfycbzd-zphgpS9rSZc0oPQhRaAxzigLFnOQzOoFAL6djECzfgU0lg21Ww5zbPkaeJ46KSw/exec";
+var SYNC_REV=2;
 function blankDB(){
   return {
     v:1,
@@ -309,7 +310,7 @@ function migrate(d){
   var rawS = d.settings || {};
   d.settings = Object.assign({}, b.settings, rawS);
   if(!rawS.pinRev || Number(rawS.pinRev)<2){ d.settings.labPin="6698"; d.settings.pinRev=2; d._pinFixed=true; }
-  if(!d.settings.syncUrl) d.settings.syncUrl=SYNC_DEFAULT;
+  if(!d.settings.syncUrl || Number(d.settings.syncRev||0)<SYNC_REV){ d.settings.syncUrl=SYNC_DEFAULT; d.settings.syncRev=SYNC_REV; }
   if(!Array.isArray(d.tests) || !d.tests.length) d.tests=b.tests;
   if(!Array.isArray(d.patients)) d.patients=[];
   if(!Array.isArray(d.bookings)) d.bookings=[];
@@ -409,7 +410,7 @@ function mergeRemote(records){
     if(!r || !r.type || !r.id) return;
     if(r.type==="settings"){
       if((r.updatedAt||"") > (db.settings.updatedAt||"")){
-        db.settings=Object.assign({}, db.settings, r.data); if(!db.settings.syncUrl) db.settings.syncUrl=SYNC_DEFAULT; db.settings.updatedAt=r.updatedAt; changed=true;
+        db.settings=Object.assign({}, db.settings, r.data); if(!db.settings.syncUrl || Number(db.settings.syncRev||0)<SYNC_REV){ db.settings.syncUrl=SYNC_DEFAULT; db.settings.syncRev=SYNC_REV; } db.settings.updatedAt=r.updatedAt; changed=true;
       }
       return;
     }
@@ -428,7 +429,7 @@ function mergeRemote(records){
 <script>
 /* ================= الحالة ================= */
 var route={screen:"p-home"};
-var ui={ cart:{}, draft:null, q:"", cat:"", labTab:"all", labQ:"", labPinInput:"", editingTest:null, editingResult:null };
+var ui={ cart:{}, draft:null, q:"", cat:"", labTab:"all", labQ:"", labPinInput:"", editingTest:null, editingResult:null, rxDraft:null, rxState:"", rxRetry:null };
 var session=null;
 try{ var sv=store && store.getItem(SKEY); if(sv) session=JSON.parse(sv); }catch(e){ session=null; }
 var labAuthed=false;
@@ -696,6 +697,15 @@ function screenBook(){
     '</div>'+
 
     '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:6px">صورة الروشتة (اختياري)</div>'+
+      '<div class="small muted" style="margin-bottom:10px">لو معاك روشتة من الدكتور، صوّرها وارفعها — المعمل يشوفها مع الحجز.</div>'+
+      (ui.rxDraft
+        ? '<div class="okbox" style="display:flex;align-items:center;gap:8px"><img src="'+ui.rxDraft+'" style="width:54px;height:54px;object-fit:cover;border-radius:10px"> <span style="flex:1">الروشتة اتضافت ✔</span><button class="btn sm ghost" data-act="rx-clear">امسحها</button></div>'
+        : '<button class="btn ghost" data-act="rx-choose">ارفع صورة الروشتة</button>')+
+      '<input type="file" id="rx-file" accept="image/*" style="display:none">'+
+    '</div>'+
+
+    '<div class="card">'+
       '<div class="kv"><span class="k">التحاليل</span><span class="v">'+money(sub)+'</span></div>'+
       (fee?'<div class="kv"><span class="k">سحب من المنزل</span><span class="v">'+money(fee)+'</span></div>':'')+
       '<div class="total"><span>الإجمالي</span><span>'+money(tot)+'</span></div>'+
@@ -706,6 +716,83 @@ function screenBook(){
   '</div>';
 }
 
+function drawScaled(img,wmax,q){
+  var w=img.width||1, h=img.height||1;
+  if(w>wmax||h>wmax){ var r=Math.min(wmax/w,wmax/h); w=Math.round(w*r); h=Math.round(h*r); }
+  var c=document.createElement("canvas"); c.width=w; c.height=h;
+  var ctx=c.getContext("2d");
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,w,h);
+  ctx.drawImage(img,0,0,w,h);
+  var out=null;
+  try{ out=c.toDataURL("image/jpeg",q); }catch(e){ return null; }
+  return out;
+}
+function rxPick(input){
+  var f=input && input.files && input.files[0];
+  if(!f) return;
+  if(!/^image\//.test(f.type)){ toast("اختار صورة"); return; }
+  var objurl=URL.createObjectURL(f);
+  var img=new Image();
+  img.onload=function(){
+    var tries=[[900,0.62],[800,0.55],[700,0.5],[600,0.45],[500,0.4],[420,0.35]];
+    var best=null;
+    for(var i=0;i<tries.length;i++){
+      var o=drawScaled(img,tries[i][0],tries[i][1]);
+      if(!o) continue;
+      best=o;
+      if(o.length<=42000) break;
+    }
+    try{ URL.revokeObjectURL(objurl); }catch(e){}
+    if(!best){ toast("الصورة مش مقروءة"); return; }
+    ui.rxDraft=best;
+    refresh();
+    toast("الروشتة اتضافت ✔");
+  };
+  img.onerror=function(){ try{ URL.revokeObjectURL(objurl); }catch(e){} toast("الصورة مش مقروءة"); };
+  img.src=objurl;
+}
+function showRx(id){
+  var b=getBooking(id);
+  toast("بيفتح...");
+  jsonp({action:"rx", id:id}).then(function(res){
+    if(!res || !res.ok || !res.b64){ toast("مش قادر أجيب الصورة"); return; }
+    var ov=document.createElement("div");
+    ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px";
+    ov.innerHTML='<div style="color:#fff;font-size:13px;margin-bottom:10px">'+esc(b?b.code:"")+' - '+esc(b?b.name:"")+'</div>'+
+      '<img src="data:'+(res.mime||"image/jpeg")+';base64,'+res.b64+'" style="max-width:100%;max-height:76vh;border-radius:10px;background:#fff">'+
+      '<button class="btn" style="margin-top:14px;max-width:220px" id="rx-close">إغلاق</button>';
+    document.body.appendChild(ov);
+    var cl=document.getElementById("rx-close");
+    if(cl) cl.onclick=function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); };
+  }).catch(function(){ toast("مش قادر أجيب الصورة"); });
+}
+function uploadRx(b,dataUrl,tries){
+  tries=tries||0;
+  return new Promise(function(resolve){
+    var m=String(dataUrl||"").match(/^data:([^;]+);base64,(.*)$/);
+    var url=syncUrl();
+    if(!m || !url){ resolve(false); return; }
+    var ifn="rxif"+Math.random().toString(36).slice(2);
+    var fr=document.createElement("iframe");
+    fr.name=ifn; fr.style.display="none";
+    var f=document.createElement("form");
+    f.method="POST"; f.action=url; f.target=ifn; f.style.display="none";
+    function add(n,v){ var i=document.createElement("input"); i.type="hidden"; i.name=n; i.value=v; f.appendChild(i); }
+    add("action","rx"); add("id",b.id); add("code",b.code); add("mime",m[1]); add("data",m[2]);
+    document.body.appendChild(fr); document.body.appendChild(f);
+    var settled=false;
+    function finish(ok){
+      if(settled) return; settled=true;
+      try{ document.body.removeChild(f); }catch(e){}
+      try{ document.body.removeChild(fr); }catch(e){}
+      if(!ok && tries<2){ setTimeout(function(){ uploadRx(b,dataUrl,tries+1).then(resolve); }, 2500*(tries+1)); return; }
+      resolve(ok);
+    }
+    fr.onload=function(){ setTimeout(function(){ finish(true); }, 1200); };
+    try{ f.submit(); }catch(e){ finish(false); return; }
+    setTimeout(function(){ finish(false); }, 30000);
+  });
+}
 function createBooking(){
   var d=ui.draft||{};
   var items=cartLines();
@@ -727,9 +814,11 @@ function createBooking(){
     result:{text:"",link:"",at:""},
     createdAt:nowISO(), updatedAt:nowISO()
   };
+  var rx=ui.rxDraft||null;
   db.bookings.push(b);
   touch("booking",b.id); save();
-  ui.cart={}; ui.draft=null; ui.lastCode=b.code;
+  ui.cart={}; ui.draft=null; ui.rxDraft=null; ui.lastCode=b.code; ui.rxState=rx?"uploading":"";
+  if(rx){ uploadRx(b,rx).then(function(ok){ ui.rxState=ok?"done":"fail"; if(!ok) ui.rxRetry={id:b.id,code:b.code,data:rx}; refresh(); if(ok) syncNow(); }); }
   go("p-done");
 }
 
@@ -742,6 +831,9 @@ function screenDone(){
       '<div class="small muted" style="margin-top:4px">كود الحجز بتاعك</div>'+
       '<div class="code" style="font-size:26px;color:#0f766e;margin:6px 0 10px">'+esc(ui.lastCode||"")+'</div>'+
       '<div class="small muted">المعمل هيراجعه ويأكدلك. تقدر تتابع الحالة من «حجوزاتي».</div>'+
+      (ui.rxState==="uploading"?'<div class="small" style="margin-top:10px;color:#0f766e">الروشتة بترفع...</div>':'')+
+      (ui.rxState==="done"?'<div class="small" style="margin-top:10px;color:#0f766e">الروشتة وصلت للمعمل ✔</div>':'')+
+      (ui.rxState==="fail"?'<div class="small" style="margin-top:10px;color:#b45309">الروشتة ما اترفعتش. هجرّب تاني، ولو فضلت واقفة ابعتلها للمعمل على واتساب.</div>':'')+
       '<div class="btnrow" style="margin-top:14px">'+
         '<button class="btn" data-act="go" data-to="p-bookings">حجوزاتي</button>'+
         '<button class="btn ghost" data-act="copy-code">نسخ الكود</button>'+
@@ -832,6 +924,7 @@ function bookingCard(b){
       '<div class="bold">'+money(b.total)+'</div></div>'+
     '<div class="small muted" style="margin-top:4px">'+esc(fmtDate(b.date))+' · '+esc(b.slot)+' · '+(b.mode==="home"?"سحب من المنزل":"في المعمل")+'</div>'+
     '<div class="small" style="margin-top:4px">'+esc(b.items.map(function(i){return i.name;}).join(" + "))+'</div>'+
+    (b.rx?'<div class="small" style="margin-top:4px;color:#0f766e">روشتة مرفوعة ✔</div>':'')+
     (b.status==="ready"?'<div class="okbox" style="margin-top:8px">النتيجة جاهزة — اضغط تشوفها</div>':'')+
   '</button>';
 }
@@ -852,6 +945,7 @@ function screenBookingDetail(){
       '<div class="kv"><span class="k">الدفع</span><span class="v">'+esc(payLabel(b.pay))+'</span></div>'+
       '<div class="kv"><span class="k">حالة الدفع</span><span class="v"><span class="'+s.pay.c+'">'+s.pay.t+'</span></span></div>'+
       (b.note?'<div class="kv"><span class="k">ملاحظات</span><span class="v">'+esc(b.note)+'</span></div>':'')+
+      (b.rx?'<div class="kv"><span class="k">الروشتة</span><span class="v"><a href="#" data-act="view-rx" data-id="'+b.id+'">فتح الصورة</a></span></div>':'')+
     '</div>'+
     '<div class="card">'+
       '<div class="card-title" style="margin-bottom:6px">التحاليل</div>'+
@@ -963,6 +1057,7 @@ function labBookingCard(b){
     (b.mode==="home"?'<div class="small" style="margin-top:4px">📍 '+esc(b.address)+(b.area?" - "+esc(b.area):"")+'</div>':'')+
     (b.ref?'<div class="small" style="margin-top:4px">رقم عملية التحويل: <b class="code">'+esc(b.ref)+'</b></div>':'')+
     (b.note?'<div class="small muted" style="margin-top:4px">ملاحظة: '+esc(b.note)+'</div>':'')+
+    (b.rx?'<div class="small" style="margin-top:4px">الروشتة: <a href="#" data-act="view-rx" data-id="'+b.id+'">فتح الصورة</a></div>':'')+
     (b.status==="ready"&&b.result&&b.result.link?'<div class="small" style="margin-top:4px">ملف النتيجة: <a href="'+esc(b.result.link)+'" target="_blank" rel="noopener">فتح</a></div>':'')+
     '<div class="btnrow" style="margin-top:10px">'+
       (b.pay!=="cash" && !b.payConfirmed ? '<button class="btn sm soft" data-act="pay-ok" data-id="'+b.id+'">تأكيد الدفع</button>':'')+
@@ -1184,6 +1279,9 @@ document.addEventListener("click", function(e){
     }
     case "nav": closeSheet(); go(el.getAttribute("data-to")); return;
     case "start-booking": startBooking(); return;
+    case "rx-choose": { var ri=document.getElementById("rx-file"); if(ri) ri.click(); return; }
+    case "rx-clear": ui.rxDraft=null; refresh(); return;
+    case "view-rx": showRx(id); return;
     case "cart-add": ui.cart[id]=(ui.cart[id]||0)+1; refresh(); toast("اتضاف للسلة"); return;
     case "cart-del": delete ui.cart[id]; refresh(); return;
     case "cat": ui.cat=v||""; refresh(); return;
@@ -1239,6 +1337,9 @@ document.addEventListener("click", function(e){
   }
 });
 
+document.addEventListener("change", function(e){
+  if(e.target && e.target.id==="rx-file"){ rxPick(e.target); }
+});
 document.addEventListener("input", function(e){
   var el=e.target;
   if(!el || !el.getAttribute) return;
