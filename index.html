@@ -473,7 +473,7 @@ function mergeRemote(records){
 var RKEY="alfareeda_route_v1";
 var route={screen:"p-home"};
 try{ var rv=store && store.getItem(RKEY); if(rv && /^[a-z]+-[a-z-]+$/.test(rv)) route.screen=rv; }catch(e){}
-var ui={ cart:{}, draft:null, q:"", cat:"", labTab:"all", labQ:"", labPinInput:"", editingTest:null, editingResult:null, rxDraft:null, rxState:"", rxRetry:null };
+var ui={ cart:{}, draft:null, q:"", cat:"", labTab:"all", labQ:"", patQ:"", labPinInput:"", editingTest:null, editingResult:null, rxDraft:null, rxState:"", rxRetry:null };
 var session=null;
 try{ var sv=store && store.getItem(SKEY); if(sv) session=JSON.parse(sv); }catch(e){ session=null; }
 var labAuthed=false;
@@ -913,6 +913,7 @@ function screenLogin(){
       '<label class="field"><span class="lbl">رقم الموبايل</span><input class="inp" id="li-phone" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(ui.pendingPhone||"")+'"></label>'+
       '<label class="field"><span class="lbl">الكود السري (4 أرقام)</span><input class="inp" id="li-code" inputmode="numeric" maxlength="4" placeholder="••••"></label>'+
       '<button class="btn" data-act="do-login">دخول</button>'+
+      '<div class="center small muted" style="margin-top:10px">نسيت الكود؟ <a href="#" data-act="forgot-code">اطلبه على واتساب</a></div>'+
       '<div class="center small muted" style="margin-top:12px">أول مرة؟ <a href="#" data-act="go" data-to="p-register">سجّل بياناتك</a></div>'+
     '</div>'+
   '</div>';
@@ -1176,6 +1177,27 @@ function screenLabTests(){
     '</div>'+
   '</div>';
 }
+function screenLabPatients(){
+  var q=String(ui.patQ||"").trim().toLowerCase();
+  var list=db.patients.slice();
+  if(q) list=list.filter(function(p){ return (String(p.name||"").toLowerCase().indexOf(q)>=0) || (String(p.phone||"").indexOf(q)>=0); });
+  list.sort(function(a,b){ return String(a.name||"").localeCompare(String(b.name||"")); });
+  return barHTML("المرضى", null, '<button class="iconbtn" data-act="lab-exit" aria-label="تسجيل خروج" title="تسجيل خروج">'+IC.exit+'</button>')+
+  '<div class="wrap stack">'+
+    '<div class="searchbox">'+IC.search+'<input class="inp" id="patq" data-act="patq" placeholder="دوّر بالاسم أو الموبايل..." value="'+esc(ui.patQ||"")+'"></div>'+
+    '<div class="card">'+
+      (list.length? list.map(function(p){
+        var n=db.bookings.filter(function(b){ return b.patientId===p.id; }).length;
+        return '<div class="test">'+
+          '<div style="flex:1"><div class="nm">'+esc(p.name||"—")+'</div>'+
+          '<div class="meta">'+esc(p.phone||"")+(n?(' · '+n+' حجز'):'')+'</div></div>'+
+          '<div class="pr code">'+esc(p.code||"—")+'</div>'+
+          '<button class="btn sm ghost" data-act="copy-code" data-code="'+esc(p.code||"")+'">نسخ</button>'+
+        '</div>';
+      }).join('') : '<div class="empty">مفيش مرضى لسه</div>')+
+    '</div>'+
+  '</div>';
+}
 function screenTestEdit(){
   var t=ui.editingTest && ui.editingTest.id ? getTest(ui.editingTest.id) : null;
   var d = t || {name:"",price:"",hours:"",cat:"",active:true};
@@ -1281,11 +1303,11 @@ function screenLabSettings(){
 </script>
 <script>
 /* ================= الرسم ================= */
-var NAV_SCREENS=["p-home","p-tests","p-bookings","p-account","lab-bookings","lab-tests","lab-settings"];
+var NAV_SCREENS=["p-home","p-tests","p-bookings","p-account","lab-bookings","lab-tests","lab-patients","lab-settings"];
 function navHTML(){
   var isLab = route.screen.indexOf("lab")===0;
   var items = isLab
-    ? [["lab-bookings","الحجوزات",IC.cal],["lab-tests","التحاليل",IC.flask],["lab-settings","الإعدادات",IC.gear]]
+    ? [["lab-bookings","الحجوزات",IC.cal],["lab-tests","التحاليل",IC.flask],["lab-patients","المرضى",IC.user],["lab-settings","الإعدادات",IC.gear]]
     : [["p-home","الرئيسية",IC.home],["p-tests","التحاليل",IC.flask],["p-bookings","حجوزاتي",IC.cal],["p-account","حسابي",IC.user]];
   return '<div class="nav">'+items.map(function(it){
     var on = route.screen===it[0] || (route.screen==="p-booking"&&it[0]==="p-bookings");
@@ -1307,6 +1329,7 @@ function screenHTML(s){
     case "lab-pin": return screenLabPin();
     case "lab-bookings": return labAuthed? screenLabBookings() : screenLabPin();
     case "lab-tests": return labAuthed? screenLabTests() : screenLabPin();
+    case "lab-patients": return labAuthed? screenLabPatients() : screenLabPin();
     case "lab-test-edit": return labAuthed? screenTestEdit() : screenLabPin();
     case "lab-settings": return labAuthed? screenLabSettings() : screenLabPin();
     default: return screenChoose();
@@ -1377,6 +1400,16 @@ document.addEventListener("click", function(e){
     case "cart-del": delete ui.cart[id]; refresh(); return;
     case "cat": ui.cat=v||""; refresh(); return;
     case "labtab": ui.labTab=v||"all"; refresh(); return;
+    case "copy-code": copyText(el.getAttribute("data-code")||""); return;
+    case "forgot-code": {
+      var fph=normPhone(($("#li-phone")||{}).value);
+      var flab=normPhone(db.settings.whatsapp||db.settings.phone||"");
+      if(flab.indexOf("0")===0) flab="2"+flab;
+      if(!flab){ toast("رقم واتساب المعمل مش متسجل — كلم المعمل"); return; }
+      var fmsg="السلام عليكم، نسيت الكود السري بتاعي في أبليكيشن الفريدة."+(fph?(" رقم الموبايل بتاعي: "+fph):"");
+      window.open("https://wa.me/"+flab+"?text="+encodeURIComponent(fmsg),"_blank");
+      return;
+    }
     case "mode": setDraft("mode",v); refresh(); return;
     case "slot": setDraft("slot",v); refresh(); return;
     case "pay": setDraft("pay",v); refresh(); return;
@@ -1438,6 +1471,7 @@ document.addEventListener("input", function(e){
   var act=el.getAttribute("data-act");
   if(act==="q"){ ui.q=el.value; ui.focusId="q"; refresh(); return; }
   if(act==="labq"){ ui.labQ=el.value; ui.focusId="labq"; refresh(); return; }
+  if(act==="patq"){ ui.patQ=el.value; ui.focusId="patq"; refresh(); return; }
   if(act==="draft"){ setDraft(el.getAttribute("data-f"), el.value); return; }
   if(act==="set"){ setSetting(el.getAttribute("data-f"), el.value); return; }
   if(act==="settoggle"){ setSetting(el.getAttribute("data-f"), el.checked); return; }
