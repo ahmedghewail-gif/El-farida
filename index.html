@@ -461,7 +461,7 @@ function secretTap(){
   var now=Date.now();
   if(now-_tapT>1500) _tapN=0;
   _tapT=now; _tapN++;
-  if(_tapN>=5){ _tapN=0; if(!labAuthed && String(route.screen).indexOf('lab-')!==0){ go('lab-pin'); } }
+  if(_tapN>=5){ _tapN=0; if(String(route.screen).indexOf('lab-')!==0){ go(labAuthed?'lab-bookings':'lab-pin'); } }
 }
 function refresh(){ var y=window.scrollY; render(); window.scrollTo(0,y); }
 
