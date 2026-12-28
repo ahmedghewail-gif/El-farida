@@ -456,6 +456,18 @@ function mergeRemote(records){
       }
       return;
     }
+    if(r.type==="patient"){
+      var pd=r.data||{};
+      var pph=String(pd.phone||"").replace(/\D/g,"");
+      if(!pph) return;                       /* سطر فاضي أو من غير رقم — يتجاهل */
+      var pex=null;
+      for(var j=0;j<db.patients.length;j++){ if(String(db.patients[j].phone||"").replace(/\D/g,"")===pph){ pex=db.patients[j]; break; } }
+      if(pex){
+        if((r.updatedAt||"") > (pex.updatedAt||"")){ for(var kk in pd){ if(pd.hasOwnProperty(kk)) pex[kk]=pd[kk]; } pex.updatedAt=r.updatedAt; changed=true; }
+        return;
+      }
+      db.patients.push(pd); changed=true; return;
+    }
     var list = r.type==="test"?db.tests : r.type==="booking"?db.bookings : db.patients;
     var found=null;
     for(var i=0;i<list.length;i++){ if(list[i].id===r.id){ found=list[i]; break; } }
@@ -1179,7 +1191,7 @@ function screenLabTests(){
 }
 function screenLabPatients(){
   var q=String(ui.patQ||"").trim().toLowerCase();
-  var list=db.patients.slice();
+  var list=db.patients.filter(function(p){ return String(p.phone||"").replace(/\D/g,"").length>=6; });
   if(q) list=list.filter(function(p){ return (String(p.name||"").toLowerCase().indexOf(q)>=0) || (String(p.phone||"").indexOf(q)>=0); });
   list.sort(function(a,b){ return String(a.name||"").localeCompare(String(b.name||"")); });
   return barHTML("المرضى", null, '<button class="iconbtn" data-act="lab-exit" aria-label="تسجيل خروج" title="تسجيل خروج">'+IC.exit+'</button>')+
@@ -1189,8 +1201,8 @@ function screenLabPatients(){
       (list.length? list.map(function(p){
         var n=db.bookings.filter(function(b){ return b.patientId===p.id; }).length;
         return '<div class="test">'+
-          '<div style="flex:1"><div class="nm">'+esc(p.name||"—")+'</div>'+
-          '<div class="meta">'+esc(p.phone||"")+(n?(' · '+n+' حجز'):'')+'</div></div>'+
+          '<div style="flex:1"><div class="nm">'+esc(p.name||p.phone||"—")+'</div>'+
+          '<div class="meta">'+esc(p.name?(p.phone||""):"")+(n?((p.name?" · ":"")+n+' حجز'):'')+'</div></div>'+
           '<div class="pr code">'+esc(p.code||"—")+'</div>'+
           '<button class="btn sm ghost" data-act="copy-code" data-code="'+esc(p.code||"")+'">نسخ</button>'+
         '</div>';
