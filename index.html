@@ -276,6 +276,8 @@ function copyText(t){
 var KEY="alfareeda_db_v1", SKEY="alfareeda_session_v1", MKEY="alfareeda_mode_v1";
 var store=null;
 try{ localStorage.setItem("__probe","1"); localStorage.removeItem("__probe"); store=localStorage; }catch(e){ store=null; }
+var sstore=null;
+try{ sessionStorage.setItem("__probe","1"); sessionStorage.removeItem("__probe"); sstore=sessionStorage; }catch(e){ sstore=null; }
 
 function seedTests(){
   var t=function(name,price,hours,cat){ return {id:uid(),name:name,price:price,hours:hours,cat:cat,active:true,updatedAt:nowISO()}; };
@@ -445,10 +447,13 @@ try{ var sv=store && store.getItem(SKEY); if(sv) session=JSON.parse(sv); }catch(
 var labAuthed=false;
 var AUTH_KEY="elfarida_auth";
 var authToken=null;
-try{ if(store) authToken=store.getItem(AUTH_KEY)||null; }catch(e){ authToken=null; }
-function setAuth(t){ authToken=t||null; try{ if(store){ if(authToken) store.setItem(AUTH_KEY,authToken); else store.removeItem(AUTH_KEY); } }catch(e){} }
+try{ if(sstore) authToken=sstore.getItem(AUTH_KEY)||null; }catch(e){ authToken=null; }
+function setAuth(t){ authToken=t||null; try{ if(store) store.removeItem(AUTH_KEY); }catch(e){} try{ if(sstore){ if(authToken) sstore.setItem(AUTH_KEY,authToken); else sstore.removeItem(AUTH_KEY); } }catch(e){} }
+var DEV_KEY="alfareeda_dev";
+var devId=null;
+try{ if(store){ devId=store.getItem(DEV_KEY); if(!devId){ devId="d"+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); store.setItem(DEV_KEY,devId); } } }catch(e){ devId=null; }
 if(authToken) labAuthed=true;
-if(route.screen.indexOf("lab-")===0 && !labAuthed) route.screen="p-home";
+if(route.screen.indexOf("lab-")===0) route.screen="p-home";
 
 function setSession(p){
   session = p ? {id:p.id, name:p.name, phone:p.phone} : null;
@@ -461,7 +466,7 @@ function secretTap(){
   var now=Date.now();
   if(now-_tapT>1500) _tapN=0;
   _tapT=now; _tapN++;
-  if(_tapN>=5){ _tapN=0; if(String(route.screen).indexOf('lab-')!==0){ go(labAuthed?'lab-bookings':'lab-pin'); } }
+  if(_tapN>=5){ _tapN=0; _tapT=Date.now()+1500; if(String(route.screen).indexOf('lab-')!==0){ go(labAuthed?'lab-bookings':'lab-pin'); } }
 }
 function refresh(){ var y=window.scrollY; render(); window.scrollTo(0,y); }
 
@@ -1052,9 +1057,10 @@ function doPin(){
   var v=normPhone(($("#pin")||{}).value);
   if(!v){ toast("اكتب الرقم السري"); return; }
   toast("بيفتح...");
-  jsonp({action:"lablogin",pin:v}).then(function(res){
+  jsonp({action:"lablogin",pin:v,dev:devId||""}).then(function(res){
     if(res && res.ok && res.token){ setAuth(res.token); labAuthed=true; go("lab-bookings"); syncNow(); }
     else if(res && res.locked){ toast("محاولات كتير — استنى ربع ساعة"); }
+    else if(res && res.error==="device_limit"){ toast("المعامل مسموح بجهازين بس — امسح جهاز الأول"); }
     else { toast("الرقم السري غلط"); }
   }).catch(function(){ toast("مش قادر أوصل للسيرفر"); });
 }
