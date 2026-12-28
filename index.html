@@ -436,7 +436,9 @@ function mergeRemote(records){
 </script>
 <script>
 /* ================= الحالة ================= */
+var RKEY="alfareeda_route_v1";
 var route={screen:"p-home"};
+try{ var rv=store && store.getItem(RKEY); if(rv && /^[a-z]+-[a-z-]+$/.test(rv)) route.screen=rv; }catch(e){}
 var ui={ cart:{}, draft:null, q:"", cat:"", labTab:"all", labQ:"", labPinInput:"", editingTest:null, editingResult:null, rxDraft:null, rxState:"", rxRetry:null };
 var session=null;
 try{ var sv=store && store.getItem(SKEY); if(sv) session=JSON.parse(sv); }catch(e){ session=null; }
@@ -446,13 +448,14 @@ var authToken=null;
 try{ if(store) authToken=store.getItem(AUTH_KEY)||null; }catch(e){ authToken=null; }
 function setAuth(t){ authToken=t||null; try{ if(store){ if(authToken) store.setItem(AUTH_KEY,authToken); else store.removeItem(AUTH_KEY); } }catch(e){} }
 if(authToken) labAuthed=true;
+if(route.screen.indexOf("lab-")===0 && !labAuthed) route.screen="p-home";
 
 function setSession(p){
   session = p ? {id:p.id, name:p.name, phone:p.phone} : null;
   try{ if(store){ if(session) store.setItem(SKEY, JSON.stringify(session)); else store.removeItem(SKEY); } }catch(e){}
 }
 function me(){ return session ? getPatient(session.id) : null; }
-function go(screen){ route.screen=screen; window.scrollTo(0,0); render(); }
+function go(screen){ route.screen=screen; try{ if(store) store.setItem(RKEY,screen); }catch(e){} window.scrollTo(0,0); render(); }
 var _tapN=0,_tapT=0;
 function secretTap(){
   var now=Date.now();
@@ -900,12 +903,19 @@ function doRegister(){
   if(code.length!==4){ toast("الكود 4 أرقام"); return; }
   var ex=patientByPhone(phone);
   if(ex){ toast("الرقم ده مسجل قبل كده — ادخل بيه"); ui.pendingPhone=phone; go("p-login"); return; }
-  var p={id:uid(), name:name, phone:phone, code:code, createdAt:nowISO(), updatedAt:nowISO()};
-  db.patients.push(p); touch("patient",p.id); save();
-  setSession(p);
-  var after=ui.afterAuth; ui.afterAuth=null;
-  toast("تم التسجيل ✔");
-  if(after==="p-book"){ startBooking(); } else { go("p-home"); }
+  function finishRegister(){
+    var p={id:uid(), name:name, phone:phone, code:code, createdAt:nowISO(), updatedAt:nowISO()};
+    db.patients.push(p); touch("patient",p.id); save();
+    setSession(p);
+    var after=ui.afterAuth; ui.afterAuth=null;
+    toast("تم التسجيل ✔");
+    if(after==="p-book"){ startBooking(); } else { go("p-home"); }
+  }
+  toast("بنتأكد من الكود...");
+  jsonp({action:"checkcode",code:code},15000).then(function(res){
+    if(res && res.ok && res.taken){ toast("الكود ده مستخدم، اختار كود تاني"); return; }
+    finishRegister();
+  }).catch(function(){ finishRegister(); });
 }
 function finishLogin(p){
   setSession(p);
@@ -926,6 +936,7 @@ function doLogin(){
       if(q && String(q.code)===code){ finishLogin(q); return; }
     }
     if(res && res.error==="bad_code"){ toast("الكود غلط"); return; }
+    if(res && res.error==="locked"){ toast("محاولات كتير — استنى ربع ساعة وجرب تاني"); return; }
     if(res && res.error==="not_registered"){
       if(p){ toast("الكود غلط"); return; }
       ui.pendingPhone=phone; toast("الرقم مش مسجل — سجّل بياناتك"); go("p-register"); return;
