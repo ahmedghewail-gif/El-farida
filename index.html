@@ -447,13 +447,13 @@ try{ var sv=store && store.getItem(SKEY); if(sv) session=JSON.parse(sv); }catch(
 var labAuthed=false;
 var AUTH_KEY="elfarida_auth";
 var authToken=null;
-try{ if(sstore) authToken=sstore.getItem(AUTH_KEY)||null; }catch(e){ authToken=null; }
-function setAuth(t){ authToken=t||null; try{ if(store) store.removeItem(AUTH_KEY); }catch(e){} try{ if(sstore){ if(authToken) sstore.setItem(AUTH_KEY,authToken); else sstore.removeItem(AUTH_KEY); } }catch(e){} }
+try{ var av=store?store.getItem(AUTH_KEY):null; if(av){ var ao=JSON.parse(av); if(ao && ao.t){ authToken=ao.t; } } }catch(e){ authToken=null; }
+function setAuth(t){ authToken=t||null; try{ if(store){ if(authToken) store.setItem(AUTH_KEY, JSON.stringify({t:authToken})); else store.removeItem(AUTH_KEY); } }catch(e){} }
 var DEV_KEY="alfareeda_dev";
 var devId=null;
 try{ if(store){ devId=store.getItem(DEV_KEY); if(!devId){ devId="d"+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); store.setItem(DEV_KEY,devId); } } }catch(e){ devId=null; }
 if(authToken) labAuthed=true;
-if(route.screen.indexOf("lab-")===0) route.screen="p-home";
+if(route.screen.indexOf("lab-")===0 && !labAuthed) route.screen="p-home";
 
 function setSession(p){
   session = p ? {id:p.id, name:p.name, phone:p.phone} : null;
@@ -478,6 +478,7 @@ var IC={
   user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.6-3.6 4.3-5.2 7.5-5.2S18 16.4 19.5 20"/></svg>',
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.2a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>',
   back:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  exit:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   lab:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5.5L5.5 17A3 3 0 0 0 8 21h8a3 3 0 0 0 2.5-4L14 8.5V3M7 15h10"/></svg>',
   pat:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.6-3.6 4.3-5.2 7.5-5.2S18 16.4 19.5 20"/></svg>'
@@ -1085,7 +1086,7 @@ function screenLabBookings(){
   var st=labStats();
   var list=labBookingsList();
   var tabs=[["all","الكل"],["new","جديد"],["confirmed","مؤكد"],["collected","مسحوب"],["ready","جاهز"],["cancelled","ملغي"]];
-  return barHTML("حجوزات المعمل", null, '<button class="btn sm ghost" data-act="lab-exit">خروج</button>')+
+  return barHTML("حجوزات المعمل", null, '<button class="iconbtn" data-act="lab-exit" aria-label="تسجيل خروج" title="تسجيل خروج">'+IC.exit+'</button>')+
   '<div class="wrap stack">'+
     '<div class="row" style="gap:8px">'+
       '<div class="card tight" style="flex:1;text-align:center"><div class="bold" style="font-size:19px;color:#0f766e">'+st.today+'</div><div class="tiny muted">حجوزات النهارده</div></div>'+
@@ -1128,7 +1129,7 @@ function labBookingCard(b){
 }
 function screenLabTests(){
   var list=db.tests.slice().sort(function(a,b){ return (a.cat||"").localeCompare(b.cat||"") || (Number(a.price)||0)-(Number(b.price)||0); });
-  return barHTML("التحاليل والأسعار", null, '<button class="btn sm" data-act="test-new">+ تحليل</button>')+
+  return barHTML("التحاليل والأسعار", null, '<button class="btn sm" data-act="test-new">+ تحليل</button><button class="iconbtn" data-act="lab-exit" aria-label="تسجيل خروج" title="تسجيل خروج">'+IC.exit+'</button>')+
   '<div class="wrap stack">'+
     '<div class="card flat small muted">عدّل السعر أو الاسم على طول — التغيير يظهر للمريض فورًا.</div>'+
     '<div class="card">'+
@@ -1205,7 +1206,7 @@ function saveResult(id){
 function screenLabSettings(){
   var s=db.settings;
   var syncTxt = s.syncUrl ? (syncState.lastErr? "خطأ: "+syncState.lastErr : (syncState.lastAt? "آخر مزامنة: "+fmtDT(syncState.lastAt) : "متصل — لسه ما زامنش")) : "مقفول (البيانات على الجهاز بس)";
-  return barHTML("إعدادات المعمل", null, '<button class="btn sm ghost" data-act="lab-exit">خروج</button>')+
+  return barHTML("إعدادات المعمل", null, '<button class="iconbtn" data-act="lab-exit" aria-label="تسجيل خروج" title="تسجيل خروج">'+IC.exit+'</button>')+
   '<div class="wrap stack">'+
     '<div class="card">'+
       '<div class="card-title" style="margin-bottom:10px">بيانات المعمل</div>'+
@@ -1359,7 +1360,7 @@ document.addEventListener("click", function(e){
       b.status="cancelled"; b.updatedAt=nowISO(); touch("booking",b.id); save(); refresh(); toast("الحجز اتلغى"); return;
     }
     case "do-pin": doPin(); return;
-    case "lab-exit": labAuthed=false; go("choose"); return;
+    case "lab-exit": setAuth(null); labAuthed=false; toast("خرجت من المعمل"); go("choose"); return;
     case "pay-ok": if(b){ b.payConfirmed=true; b.updatedAt=nowISO(); touch("booking",b.id); save(); refresh(); toast("الدفع اتأكد ✔"); } return;
     case "set-status": if(b){ b.status=v; b.updatedAt=nowISO(); touch("booking",b.id); save(); refresh(); toast("اتحدثت الحالة"); } return;
     case "open-result": openResultSheet(id); return;
