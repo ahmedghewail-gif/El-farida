@@ -449,6 +449,7 @@ function mergeRemote(records){
   var changed=false;
   records.forEach(function(r){
     if(!r || !r.type || !r.id) return;
+    if(r.type==="test" || r.type==="settings") return; /* الأسعار والإعدادات بقت في Firestore بس */
     if(r.type==="settings"){
       if((r.updatedAt||"") > (db.settings.updatedAt||"")){
         db.settings=Object.assign({}, db.settings, r.data); if(!db.settings.syncUrl || Number(db.settings.syncRev||0)<SYNC_REV){ db.settings.syncUrl=SYNC_DEFAULT; db.settings.syncRev=SYNC_REV; } db.settings.updatedAt=r.updatedAt; changed=true;
