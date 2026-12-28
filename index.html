@@ -993,7 +993,7 @@ function doPin(){
   fauth.signInWithEmailAndPassword(LAB_EMAIL, v).then(function(){ labAuthed=true; authReady=true; go("lab-bookings"); }).catch(function(e){
     if(e.code==="auth/too-many-requests"){ toast("محاولات كتير — استنى شوية"); return; }
     if(e.code==="auth/network-request-failed"){ toast("مفيش نت"); return; }
-    toast("الرقم السري غلط");
+    alert("الدخول ما تمش\nالكود: "+((e&&e.code)||e)+"\nالحساب: "+LAB_EMAIL);
   });
 }
 function labStats(){
