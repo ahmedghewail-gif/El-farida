@@ -336,7 +336,7 @@ var db = (function(){
 })();
 /* ================= مزامنة لحظية (Firestore) ================= */
 var FB_CFG={apiKey:"AIzaSyAAFDCfGNDc1QgV7BlK9K87MhL-KoRnYs",authDomain:"el-farida.firebaseapp.com",projectId:"el-farida",storageBucket:"el-farida.firebasestorage.app",messagingSenderId:"881098599410",appId:"1:881098599410:web:63d597bcb8258675a3596b"};
-var LAB_UID="6O6tIP4kwPdsDJUoAAR3H7Wjzpu1", LAB_EMAIL="lab@elfarida.app", PT_DOMAIN="@p.elfarida.app";
+var LAB_UID="5RZ4LOHupBTx65mpFAXFkR1xm3g2", LAB_EMAIL="lab@elfarida.app", PT_DOMAIN="@p.elfarida.app";
 var fdoc=null, fauth=null, fbOk=false, fbTimer=null, catalogLoaded=false, unsubs=[];
 try{
   if(window.firebase && firebase.initializeApp){ firebase.initializeApp(FB_CFG); fdoc=firebase.firestore().doc("labs/elfarida"); fauth=firebase.auth(); fbOk=true; }
