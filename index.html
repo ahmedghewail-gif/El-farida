@@ -1359,6 +1359,7 @@ document.addEventListener("click", function(e){
   var act=el.getAttribute("data-act");
   var id=el.getAttribute("data-id");
   var v=el.getAttribute("data-v");
+  if(v===null && el.hasAttribute("data-cat")) v=el.getAttribute("data-cat");
   var b=id?getBooking(id):null;
   switch(act){
     case "go": {
@@ -1375,6 +1376,7 @@ document.addEventListener("click", function(e){
     case "cart-add": ui.cart[id]=(ui.cart[id]||0)+1; refresh(); toast("اتضاف للسلة"); return;
     case "cart-del": delete ui.cart[id]; refresh(); return;
     case "cat": ui.cat=v||""; refresh(); return;
+    case "labtab": ui.labTab=v||"all"; refresh(); return;
     case "mode": setDraft("mode",v); refresh(); return;
     case "slot": setDraft("slot",v); refresh(); return;
     case "pay": setDraft("pay",v); refresh(); return;
