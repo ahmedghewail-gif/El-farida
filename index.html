@@ -210,6 +210,7 @@ textarea.inp{min-height:84px;resize:vertical;line-height:1.5}
 .dl dd{margin:0;font-weight:600}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 </head>
 <body>
@@ -275,7 +276,7 @@ function copyText(t){
 }
 
 /* ================= التخزين ================= */
-var KEY="alfareeda_db_v1", SKEY="alfareeda_session_v1", MKEY="alfareeda_mode_v1";
+var KEY="alfareeda_db_v2", SKEY="alfareeda_session_v1", MKEY="alfareeda_mode_v1";
 var store=null;
 try{ localStorage.setItem("__probe","1"); localStorage.removeItem("__probe"); store=localStorage; }catch(e){ store=null; }
 var sstore=null;
@@ -296,8 +297,6 @@ function seedTests(){
     t("مخزون الحديد (فيريتين)",350,"24 ساعة","فيتامينات")
   ];
 }
-var SYNC_DEFAULT="https://script.google.com/macros/s/AKfycbxeEawGqqQWHh7s8aTp_cW0PN4pn1f-VqNV0FfkRrN32fEOCvPpryTHqHIviNxh99TV/exec";
-var SYNC_REV=4;
 function blankDB(){
   return {
     v:1,
@@ -307,12 +306,11 @@ function blankDB(){
       hours:"يوميًا من 9 صباحًا حتى 9 مساءً — الجمعة إجازة",
       homeFee:50, announcement:"",
       payCash:true, payInsta:true, payVodafone:true,
-      syncUrl:"", updatedAt:nowISO()
+      updatedAt:nowISO()
     },
     tests: seedTests(),
     patients: [],
-    bookings: [],
-    seq: 1041
+    bookings: []
   };
 }
 function migrate(d){
@@ -321,11 +319,9 @@ function migrate(d){
   var rawS = d.settings || {};
   d.settings = Object.assign({}, b.settings, rawS);
   delete d.settings.labPin; delete d.settings.pinRev;
-  if(!d.settings.syncUrl || Number(d.settings.syncRev||0)<SYNC_REV){ d.settings.syncUrl=SYNC_DEFAULT; d.settings.syncRev=SYNC_REV; }
   if(!Array.isArray(d.tests) || !d.tests.length) d.tests=b.tests;
   if(!Array.isArray(d.patients)) d.patients=[];
   if(!Array.isArray(d.bookings)) d.bookings=[];
-  if(!d.seq) d.seq=1041;
   return d;
 }
 var db = (function(){
@@ -340,192 +336,97 @@ var db = (function(){
 })();
 /* ================= مزامنة لحظية (Firestore) ================= */
 var FB_CFG={apiKey:"AIzaSyAAFDCfGNDc1QgV7BlK9K87MhL-KoRnYs",authDomain:"el-farida.firebaseapp.com",projectId:"el-farida",storageBucket:"el-farida.firebasestorage.app",messagingSenderId:"881098599410",appId:"1:881098599410:web:63d597bcb8258675a3596b"};
-var fdoc=null, fbOk=false, fbApplying=false, fbTimer=null, fbRev="", fbWatching=false;
+var LAB_UID="6O6tIP4kwPdsDJUoAAR3H7Wjzpu1", LAB_EMAIL="lab@elfarida.app", PT_DOMAIN="@p.elfarida.app";
+var fdoc=null, fauth=null, fbOk=false, fbTimer=null, catalogLoaded=false, unsubs=[];
 try{
-  if(window.firebase && firebase.initializeApp){ firebase.initializeApp(FB_CFG); fdoc=firebase.firestore().doc("labs/elfarida"); fbOk=true; }
+  if(window.firebase && firebase.initializeApp){ firebase.initializeApp(FB_CFG); fdoc=firebase.firestore().doc("labs/elfarida"); fauth=firebase.auth(); fbOk=true; }
 }catch(e){ fbOk=false; }
+var syncState={ lastAt:null, lastErr:"" };
+function syncFail(e){ syncState.lastErr=(e&&(e.code||e.message))||String(e); toast("ما اتحفظش على السيرفر، اتأكد من النت"); }
+function softRefresh(){
+  var el=document.activeElement;
+  if(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type!=="checkbox") return;
+  refresh();
+}
+function save(){ if(!store) return; try{ store.setItem(KEY, JSON.stringify(db)); }catch(e){} }
+
+/* ===== الأسعار والإعدادات: المعمل بس هو اللي بيكتب ===== */
 function pushCatalog(){
-  if(!fbOk || fbApplying || !db.tests || !db.tests.length) return;
-  var rev=nowISO(); fbRev=rev;
-  try{
-    fdoc.set({settings:db.settings,tests:db.tests,seq:db.seq,rev:rev}).then(function(){ syncState.lastAt=rev; syncState.lastErr=""; }).catch(function(e){ syncState.lastErr="مزامنة: "+((e&&(e.code||e.message))||e); refresh(); });
-  }catch(e){}
+  if(!fbOk || !labAuthed || !catalogLoaded) return;
+  fdoc.set({settings:db.settings,tests:db.tests,rev:nowISO()}).then(function(){ syncState.lastAt=nowISO(); syncState.lastErr=""; }).catch(syncFail);
 }
-function scheduleCatalog(){ if(!fbOk||fbApplying) return; clearTimeout(fbTimer); fbTimer=setTimeout(pushCatalog,700); }
+function scheduleCatalog(){ clearTimeout(fbTimer); fbTimer=setTimeout(pushCatalog,700); }
 function startCatalogWatch(){
-  if(!fbOk || fbWatching) return; fbWatching=true;
+  if(!fbOk) return;
   fdoc.onSnapshot(function(snap){
-    if(!snap || !snap.exists) return;
-    var r=snap.data()||{}; if(!r.rev || r.rev===fbRev) return;
-    fbRev=r.rev; fbApplying=true;
-    var changed=false;
-    if(r.settings && typeof r.settings==="object"){ db.settings=Object.assign({},db.settings,r.settings); changed=true; }
-    if(Array.isArray(r.tests) && r.tests.length){ db.tests=r.tests; changed=true; }
-    if(r.seq) db.seq=r.seq;
-    fbApplying=false;
-    syncState.lastAt=r.rev; syncState.lastErr="";
-    if(changed){ save(true); refresh(); }
-  },function(e){ syncState.lastErr="مزامنة: "+((e&&(e.code||e.message))||e); });
+    if(snap.metadata.hasPendingWrites) return;
+    if(!snap.exists){ if(!snap.metadata.fromCache){ catalogLoaded=true; pushCatalog(); } return; }
+    var r=snap.data()||{};
+    if(r.settings) db.settings=Object.assign({},db.settings,r.settings);
+    if(Array.isArray(r.tests)) db.tests=r.tests;
+    if(!snap.metadata.fromCache) catalogLoaded=true;
+    syncState.lastAt=nowISO(); syncState.lastErr="";
+    save(); softRefresh();
+  },function(e){ syncState.lastErr=e.code||e.message; });
 }
-/* ===== حجوزات لحظية ===== */
-var fbBookWatch=false;
-function fbBookingRef(id){ return fdoc.collection("bookings").doc(String(id)); }
-function pushBookingFS(b){
-  if(!fbOk || !b || !b.id) return;
-  try{ fbBookingRef(b.id).set(b).catch(function(){}); }catch(e){}
+
+/* ===== الحجوزات والمرضى ===== */
+function bookingRef(id){ return fdoc.collection("bookings").doc(String(id)); }
+function updateBooking(b, fields){
+  b.updatedAt=nowISO();
+  var data={updatedAt:b.updatedAt};
+  fields.forEach(function(k){ data[k]=b[k]; });
+  save();
+  if(fbOk) bookingRef(b.id).update(data).catch(syncFail);
 }
-function startBookingWatch(){
-  if(!fbOk || fbBookWatch) return; fbBookWatch=true;
-  try{
-    fdoc.collection("bookings").onSnapshot(function(snap){
-      var changed=false;
-      snap.forEach(function(d){
-        var r=d.data()||{}; if(!r.id) return;
-        var f=null; for(var i=0;i<db.bookings.length;i++){ if(db.bookings[i].id===r.id){ f=db.bookings[i]; break; } }
-        if(!f){ db.bookings.push(r); changed=true; }
-        else if((r.updatedAt||"") > (f.updatedAt||"")){ for(var k in r){ if(r.hasOwnProperty(k)) f[k]=r[k]; } changed=true; }
-      });
-      if(changed){ save(true); refresh(); }
-    },function(e){});
-  }catch(e){}
+function stopWatch(){ unsubs.forEach(function(u){ u(); }); unsubs=[]; }
+function watchBookings(query){
+  unsubs.push(query.onSnapshot(function(snap){
+    var list=[]; snap.forEach(function(d){ list.push(d.data()); });
+    db.bookings=list; save(); softRefresh();
+  },function(e){ syncState.lastErr=e.code||e.message; }));
 }
-var dirty={test:{},booking:{},patient:{},settings:false};
-function save(silent){
-  db.settings.updatedAt = db.settings.updatedAt || nowISO();
-  if(!store) return;
-  try{ store.setItem(KEY, JSON.stringify(db)); }
-  catch(e){ toast("مساحة التخزين اتملت — نزّل نسخة احتياطية وامسح حجوزات قديمة"); }
-  if(!silent){ scheduleSync(); scheduleCatalog(); }
-}
-function touch(type,id){
-  if(type==="settings"){ dirty.settings=true; db.settings.updatedAt=nowISO(); }
-  else { dirty[type][id]=true; if(type==="booking"){ var bb=getBooking(id); if(bb) pushBookingFS(bb); } }
+function onUser(u){
+  stopWatch(); authReady=true;
+  labAuthed=!!(u && u.uid===LAB_UID);
+  var email=(u && u.email)||"";
+  if(!labAuthed && email.slice(-PT_DOMAIN.length)===PT_DOMAIN){
+    var phone=email.slice(0,-PT_DOMAIN.length);
+    session={id:phone, phone:phone, name:(session&&session.phone===phone)?session.name:""};
+    watchBookings(fdoc.collection("bookings").where("phone","==",phone));
+    unsubs.push(fdoc.collection("patients").doc(phone).onSnapshot(function(d){
+      if(!d.exists) return;
+      var p=d.data(); session.name=p.name; db.patients=[p]; save(); softRefresh();
+    },function(){}));
+  } else {
+    session=null;
+    if(labAuthed){
+      watchBookings(fdoc.collection("bookings"));
+      unsubs.push(fdoc.collection("patients").onSnapshot(function(snap){
+        var list=[]; snap.forEach(function(d){ list.push(d.data()); });
+        db.patients=list; save(); softRefresh();
+      },function(){}));
+      if(catalogLoaded) softRefresh();
+    } else { db.bookings=[]; db.patients=[]; save(); }
+  }
+  refresh();
 }
 function getTest(id){ for(var i=0;i<db.tests.length;i++){ if(db.tests[i].id===id) return db.tests[i]; } return null; }
 function getBooking(id){ for(var i=0;i<db.bookings.length;i++){ if(db.bookings[i].id===id) return db.bookings[i]; } return null; }
 function getPatient(id){ for(var i=0;i<db.patients.length;i++){ if(db.patients[i].id===id) return db.patients[i]; } return null; }
 function patientByPhone(phone){ var p=String(phone||"").replace(/\s|-/g,""); for(var i=0;i<db.patients.length;i++){ if(db.patients[i].phone===p) return db.patients[i]; } return null; }
 
-/* ================= المزامنة (Google Sheets + Apps Script) ================= */
-var syncState={ busy:false, lastAt:null, lastErr:"", timer:null, pending:false };
-function syncUrl(){ return String(db.settings.syncUrl||SYNC_DEFAULT||"").trim(); }
-function jsonp(params, timeoutMs){
-  return new Promise(function(resolve,reject){
-    var url=syncUrl();
-    if(!url){ reject(new Error("مفيش رابط مزامنة")); return; }
-    var cb="cb_"+Math.random().toString(36).slice(2);
-    var q=[]; for(var k in params){ if(params.hasOwnProperty(k)) q.push(k+"="+encodeURIComponent(params[k])); }
-    q.push("callback="+cb);
-    var sep = url.indexOf("?")>=0 ? "&" : "?";
-    var s=document.createElement("script");
-    var done=false;
-    var timer=setTimeout(function(){ if(done) return; done=true; cleanup(); reject(new Error("انتهت مدة الاتصال")); }, timeoutMs||15000);
-    function cleanup(){ clearTimeout(timer); try{ delete window[cb]; }catch(e){ window[cb]=undefined; } if(s.parentNode) s.parentNode.removeChild(s); }
-    window[cb]=function(data){ if(done) return; done=true; cleanup(); resolve(data); };
-    s.onerror=function(){ if(done) return; done=true; cleanup(); reject(new Error("مش قادر أوصل للسيرفر")); };
-    s.src=url+sep+q.join("&");
-    document.body.appendChild(s);
-  });
-}
-function remoteRecords(){
-  var out=[];
-  db.tests.forEach(function(t){ out.push({type:"test",id:t.id,data:t,updatedAt:t.updatedAt||""}); });
-  db.bookings.forEach(function(b){ out.push({type:"booking",id:b.id,data:b,updatedAt:b.updatedAt||""}); });
-  db.patients.forEach(function(p){ out.push({type:"patient",id:p.id,data:p,updatedAt:p.updatedAt||""}); });
-  out.push({type:"settings",id:"lab",data:db.settings,updatedAt:db.settings.updatedAt||""});
-  return out;
-}
-function scheduleSync(){
-  if(!syncUrl() || !authToken) return;
-  clearTimeout(syncState.timer);
-  syncState.timer=setTimeout(function(){ syncNow(); }, 900);
-}
-function syncNow(){
-  if(!syncUrl() || !authToken) return Promise.resolve(false);
-  if(syncState.busy){ syncState.pending=true; return Promise.resolve(false); }
-  syncState.busy=true;
-  var toPush = remoteRecords().filter(function(r){
-    return (r.type==="settings" && dirty.settings) || (dirty[r.type] && dirty[r.type][r.id]);
-  });
-  var payload=JSON.stringify(toPush);
-  var first = toPush.length ? jsonp({action:"push",payload:payload,token:authToken}) : Promise.resolve({ok:true});
-  return first.then(function(){
-    dirty={test:{},booking:{},patient:{},settings:false};
-    return jsonp({action:"pull",token:authToken});
-  }).then(function(res){
-    if(res && res.ok===false && res.error==="unauthorized"){ setAuth(null); labAuthed=false; toast("ادخل الرقم السري تاني"); }
-    var changed=mergeRemote(res && res.records ? res.records : []);
-    syncState.lastAt=nowISO(); syncState.lastErr="";
-    syncState.busy=false;
-    if(changed){ save(true); refresh(); }
-    if(syncState.pending){ syncState.pending=false; setTimeout(syncNow,300); }
-    return true;
-  }).catch(function(err){
-    syncState.busy=false; syncState.pending=false;
-    syncState.lastErr=(err && err.message) || "خطأ في المزامنة";
-    refresh();
-    return false;
-  });
-}
-function mergeRemote(records){
-  var changed=false;
-  records.forEach(function(r){
-    if(!r || !r.type || !r.id) return;
-    if(r.type==="test" || r.type==="settings") return; /* الأسعار والإعدادات بقت في Firestore بس */
-    if(r.type==="settings"){
-      if((r.updatedAt||"") > (db.settings.updatedAt||"")){
-        db.settings=Object.assign({}, db.settings, r.data); if(!db.settings.syncUrl || Number(db.settings.syncRev||0)<SYNC_REV){ db.settings.syncUrl=SYNC_DEFAULT; db.settings.syncRev=SYNC_REV; } db.settings.updatedAt=r.updatedAt; changed=true;
-      }
-      return;
-    }
-    if(r.type==="patient"){
-      var pd=r.data||{};
-      var pph=String(pd.phone||"").replace(/\D/g,"");
-      if(!pph) return;                       /* سطر فاضي أو من غير رقم — يتجاهل */
-      var pex=null;
-      for(var j=0;j<db.patients.length;j++){ if(String(db.patients[j].phone||"").replace(/\D/g,"")===pph){ pex=db.patients[j]; break; } }
-      if(pex){
-        if((r.updatedAt||"") > (pex.updatedAt||"")){ for(var kk in pd){ if(pd.hasOwnProperty(kk)) pex[kk]=pd[kk]; } pex.updatedAt=r.updatedAt; changed=true; }
-        return;
-      }
-      db.patients.push(pd); changed=true; return;
-    }
-    var list = r.type==="test"?db.tests : r.type==="booking"?db.bookings : db.patients;
-    var found=null;
-    for(var i=0;i<list.length;i++){ if(list[i].id===r.id){ found=list[i]; break; } }
-    if(!found){ list.push(r.data); changed=true; }
-    else if((r.updatedAt||"") > (found.updatedAt||"")){
-      for(var k in r.data){ if(r.data.hasOwnProperty(k)) found[k]=r.data[k]; }
-      found.updatedAt=r.updatedAt; changed=true;
-    }
-  });
-  return changed;
-}
 </script>
 <script>
 /* ================= الحالة ================= */
 var RKEY="alfareeda_route_v1";
 var route={screen:"p-home"};
 try{ var rv=store && store.getItem(RKEY); if(rv && /^[a-z]+-[a-z-]+$/.test(rv)) route.screen=rv; }catch(e){}
+var authReady=false;
 var ui={ cart:{}, draft:null, q:"", cat:"", labTab:"all", labQ:"", patQ:"", labPinInput:"", editingTest:null, editingResult:null, rxDraft:null, rxState:"", rxRetry:null };
 var session=null;
-try{ var sv=store && store.getItem(SKEY); if(sv) session=JSON.parse(sv); }catch(e){ session=null; }
 var labAuthed=false;
-var AUTH_KEY="elfarida_auth";
-var authToken=null;
-try{ var av=store?store.getItem(AUTH_KEY):null; if(av){ var ao=JSON.parse(av); if(ao && ao.t){ authToken=ao.t; } } }catch(e){ authToken=null; }
-function setAuth(t){ authToken=t||null; try{ if(store){ if(authToken) store.setItem(AUTH_KEY, JSON.stringify({t:authToken})); else store.removeItem(AUTH_KEY); } }catch(e){} }
-var DEV_KEY="alfareeda_dev";
-var devId=null;
-try{ if(store){ devId=store.getItem(DEV_KEY); if(!devId){ devId="d"+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); store.setItem(DEV_KEY,devId); } } }catch(e){ devId=null; }
-if(authToken) labAuthed=true;
-if(route.screen.indexOf("lab-")===0 && !labAuthed) route.screen="p-home";
-
-function setSession(p){
-  session = p ? {id:p.id, name:p.name, phone:p.phone} : null;
-  try{ if(store){ if(session) store.setItem(SKEY, JSON.stringify(session)); else store.removeItem(SKEY); } }catch(e){}
-}
-function me(){ return session ? getPatient(session.id) : null; }
+function me(){ return session ? (getPatient(session.id)||session) : null; }
 function go(screen){ route.screen=screen; try{ if(store) store.setItem(RKEY,screen); }catch(e){} window.scrollTo(0,0); render(); }
 var _tapN=0,_tapT=0;
 function secretTap(){
@@ -822,13 +723,13 @@ function rxPick(input){
   var objurl=URL.createObjectURL(f);
   var img=new Image();
   img.onload=function(){
-    var tries=[[900,0.62],[800,0.55],[700,0.5],[600,0.45],[500,0.4],[420,0.35]];
+    var tries=[[1400,0.7],[1200,0.65],[1000,0.6],[900,0.55],[700,0.5],[500,0.4]];
     var best=null;
     for(var i=0;i<tries.length;i++){
       var o=drawScaled(img,tries[i][0],tries[i][1]);
       if(!o) continue;
       best=o;
-      if(o.length<=42000) break;
+      if(o.length<=250000) break;
     }
     try{ URL.revokeObjectURL(objurl); }catch(e){}
     if(!best){ toast("الصورة مش مقروءة"); return; }
@@ -842,64 +743,34 @@ function rxPick(input){
 function showRx(id){
   var b=getBooking(id);
   toast("بيفتح...");
-  jsonp({action:"rx", id:id, token:authToken||"", code:(getBooking(id)||{}).code||""}).then(function(res){
-    if(!res || !res.ok || !res.b64){ toast("مش قادر أجيب الصورة"); return; }
+  if(!fbOk) return;
+  fdoc.collection("rx").doc(String(id)).get().then(function(snap){
+    var data=snap.exists ? String(snap.data().data||"") : "";
+    if(data.indexOf("data:image/jpeg;")!==0){ toast("مش قادر أجيب الصورة"); return; }
     var ov=document.createElement("div");
     ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px";
     ov.innerHTML='<div style="color:#fff;font-size:13px;margin-bottom:10px">'+esc(b?b.code:"")+' - '+esc(b?b.name:"")+'</div>'+
-      '<img src="data:'+(res.mime||"image/jpeg")+';base64,'+res.b64+'" style="max-width:100%;max-height:76vh;border-radius:10px;background:#fff">'+
+      '<img src="'+esc(data)+'" style="max-width:100%;max-height:75vh;border-radius:8px">'+
       '<button class="btn" style="margin-top:14px;max-width:220px" id="rx-close">إغلاق</button>';
     document.body.appendChild(ov);
     var cl=document.getElementById("rx-close");
     if(cl) cl.onclick=function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); };
   }).catch(function(){ toast("مش قادر أجيب الصورة"); });
 }
-function uploadRx(b,dataUrl,tries){
-  tries=tries||0;
-  return new Promise(function(resolve){
-    var m=String(dataUrl||"").match(/^data:([^;]+);base64,(.*)$/);
-    var url=syncUrl();
-    if(!m || !url){ resolve(false); return; }
-    var ifn="rxif"+Math.random().toString(36).slice(2);
-    var fr=document.createElement("iframe");
-    fr.name=ifn; fr.style.display="none";
-    var f=document.createElement("form");
-    f.method="POST"; f.action=url; f.target=ifn; f.style.display="none";
-    function add(n,v){ var i=document.createElement("input"); i.type="hidden"; i.name=n; i.value=v; f.appendChild(i); }
-    add("action","rx"); add("id",b.id); add("code",b.code); add("mime",m[1]); add("data",m[2]);
-    document.body.appendChild(fr); document.body.appendChild(f);
-    var settled=false;
-    function finish(ok){
-      if(settled) return; settled=true;
-      try{ document.body.removeChild(f); }catch(e){}
-      try{ document.body.removeChild(fr); }catch(e){}
-      if(!ok && tries<2){ setTimeout(function(){ uploadRx(b,dataUrl,tries+1).then(resolve); }, 2500*(tries+1)); return; }
-      resolve(ok);
-    }
-    fr.onload=function(){ setTimeout(function(){ finish(true); }, 1200); };
-    try{ f.submit(); }catch(e){ finish(false); return; }
-    setTimeout(function(){ finish(false); }, 30000);
-  });
-}
-function pushBook(b){
-  pushBookingFS(b);
-  var p=getPatient(b.patientId)||{id:b.patientId,name:b.name,phone:b.phone,code:""};
-  jsonp({action:"book",payload:JSON.stringify({patient:p,booking:b})},25000).then(function(res){
-    if(res && res.ok && res.records){ if(mergeRemote(res.records)) save(true); }
-  }).catch(function(){});
-}
 function createBooking(){
   var d=ui.draft||{};
   var items=cartLines();
   if(!items.length){ toast("السلة فاضية"); go("p-tests"); return; }
   if(!session){ ui.afterAuth="p-book"; go("p-login"); return; }
+  if(ui.sending) return;
+  if(!fbOk || navigator.onLine===false){ toast("مفيش نت، جرّب تاني"); return; }
   if(!d.date){ toast("اختار اليوم"); return; }
   if(!d.slot){ toast("اختار الميعاد"); return; }
   if(d.mode==="home" && !String(d.address||"").trim()){ toast("اكتب عنوان السحب من المنزل"); return; }
   var sub=items.reduce(function(s,i){ return s+i.price; },0);
   var fee=d.mode==="home"?homeFee():0;
   var b={
-    id:uid(), code:"F-"+(db.seq++),
+    id:uid(), code:newCode(),
     patientId:session.id, name:session.name, phone:session.phone,
     items:items, subtotal:sub, fee:fee, total:sub+fee,
     mode:d.mode, address:d.address||"", area:d.area||"",
@@ -910,12 +781,20 @@ function createBooking(){
     createdAt:nowISO(), updatedAt:nowISO()
   };
   var rx=ui.rxDraft||null;
-  db.bookings.push(b);
-  touch("booking",b.id); save();
-  if(!authToken) pushBook(b);
-  ui.cart={}; ui.draft=null; ui.rxDraft=null; ui.lastCode=b.code; ui.rxState=rx?"uploading":"";
-  if(rx){ uploadRx(b,rx).then(function(ok){ ui.rxState=ok?"done":"fail"; if(!ok) ui.rxRetry={id:b.id,code:b.code,data:rx}; refresh(); if(ok) syncNow(); }); }
-  go("p-done");
+  if(rx) b.rx=true;
+  var batch=firebase.firestore().batch();
+  batch.set(bookingRef(b.id), b);
+  if(rx) batch.set(fdoc.collection("rx").doc(b.id), {phone:b.phone, data:rx});
+  ui.sending=true; toast("بيتبعت...");
+  batch.commit().then(function(){
+    ui.sending=false; ui.cart={}; ui.draft=null; ui.rxDraft=null; ui.lastCode=b.code; go("p-done");
+  }).catch(function(){ ui.sending=false; toast("الحجز ما وصلش، جرّب تاني"); });
+}
+function newCode(){
+  var abc="23456789ABCDEFGHJKMNPQRSTUVWXYZ", out="F-";
+  var r=crypto.getRandomValues(new Uint8Array(6));
+  for(var i=0;i<6;i++) out+=abc[r[i]%abc.length];
+  return out;
 }
 
 function screenDone(){
@@ -927,9 +806,6 @@ function screenDone(){
       '<div class="small muted" style="margin-top:4px">كود الحجز بتاعك</div>'+
       '<div class="code" style="font-size:26px;color:#0f766e;margin:6px 0 10px">'+esc(ui.lastCode||"")+'</div>'+
       '<div class="small muted">المعمل هيراجعه ويأكدلك. تقدر تتابع الحالة من «حجوزاتي».</div>'+
-      (ui.rxState==="uploading"?'<div class="small" style="margin-top:10px;color:#0f766e">الروشتة بترفع...</div>':'')+
-      (ui.rxState==="done"?'<div class="small" style="margin-top:10px;color:#0f766e">الروشتة وصلت للمعمل ✔</div>':'')+
-      (ui.rxState==="fail"?'<div class="small" style="margin-top:10px;color:#b45309">الروشتة ما اترفعتش. هجرّب تاني، ولو فضلت واقفة ابعتلها للمعمل على واتساب.</div>':'')+
       '<div class="btnrow" style="margin-top:14px">'+
         '<button class="btn" data-act="go" data-to="p-bookings">حجوزاتي</button>'+
         '<button class="btn ghost" data-act="copy-code">نسخ الكود</button>'+
@@ -944,11 +820,11 @@ function screenLogin(){
   '<div class="wrap stack">'+
     '<div class="card">'+
       '<div class="card-title">ادخل برقمك</div>'+
-      '<div class="small muted" style="margin-bottom:12px">نفس الرقم اللي حجزت بيه، والكود السري بتاعك.</div>'+
+      '<div class="small muted" style="margin-bottom:12px">رقم موبايلك وكلمة السر.</div>'+
       '<label class="field"><span class="lbl">رقم الموبايل</span><input class="inp" id="li-phone" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(ui.pendingPhone||"")+'"></label>'+
-      '<label class="field"><span class="lbl">الكود السري (4 أرقام)</span><input class="inp" id="li-code" inputmode="numeric" maxlength="4" placeholder="••••"></label>'+
+      '<label class="field"><span class="lbl">كلمة السر</span><input class="inp" id="li-code" type="password" placeholder="••••••"></label>'+
       '<button class="btn" data-act="do-login">دخول</button>'+
-      '<div class="center small muted" style="margin-top:10px">نسيت الكود؟ <a href="#" data-act="forgot-code">اطلبه على واتساب</a></div>'+
+      '<div class="center small muted" style="margin-top:10px">نسيت كلمة السر؟ <a href="#" data-act="forgot-code">اطلبه على واتساب</a></div>'+
       '<div class="center small muted" style="margin-top:12px">أول مرة؟ <a href="#" data-act="go" data-to="p-register">سجّل بياناتك</a></div>'+
     '</div>'+
   '</div>';
@@ -961,62 +837,49 @@ function screenRegister(){
       '<div class="small muted" style="margin-bottom:12px">تتكتب مرة واحدة، وبعدها كل حجوزاتك ونتايجك بتتجمع عندك.</div>'+
       '<label class="field"><span class="lbl">الاسم</span><input class="inp" id="rg-name" placeholder="الاسم بالكامل"></label>'+
       '<label class="field"><span class="lbl">رقم الموبايل</span><input class="inp" id="rg-phone" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(ui.pendingPhone||"")+'"></label>'+
-      '<label class="field"><span class="lbl">اختار كود سري (4 أرقام)</span><input class="inp" id="rg-code" inputmode="numeric" maxlength="4" placeholder="••••"><span class="hint">هتستخدمه مع رقمك عشان تشوف حجوزاتك ونتايجك.</span></label>'+
+      '<label class="field"><span class="lbl">اختار كلمة سر (6 حروف أو أرقام على الأقل)</span><input class="inp" id="rg-code" type="password" placeholder="••••••"><span class="hint">هتستخدمها مع رقمك عشان تشوف حجوزاتك ونتايجك.</span></label>'+
       '<button class="btn" data-act="do-register">تسجيل</button>'+
     '</div>'+
   '</div>';
 }
-function normPhone(p){ return String(p||"").replace(/\D/g,""); }
+function latinDigits(v){ return String(v||"").replace(/[٠-٩]/g,function(c){ return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }); }
+function normPhone(p){ return latinDigits(p).replace(/\D/g,""); }
+function afterLogin(fallback){
+  var after=ui.afterAuth; ui.afterAuth=null;
+  if(after==="p-book"){ startBooking(); } else { go(fallback); }
+}
 function doRegister(){
-  var name=($("#rg-name")||{}).value||"";
+  var name=(($("#rg-name")||{}).value||"").trim();
   var phone=normPhone(($("#rg-phone")||{}).value);
-  var code=normPhone(($("#rg-code")||{}).value);
-  name=name.trim();
+  var pass=latinDigits(($("#rg-code")||{}).value);
   if(name.length<3){ toast("اكتب اسمك"); return; }
   if(!/^01\d{9}$/.test(phone)){ toast("رقم الموبايل لازم 11 رقم ويبدأ بـ 01"); return; }
-  if(code.length!==4){ toast("الكود 4 أرقام"); return; }
-  var ex=patientByPhone(phone);
-  if(ex){ toast("الرقم ده مسجل قبل كده — ادخل بيه"); ui.pendingPhone=phone; go("p-login"); return; }
-  function finishRegister(){
-    var p={id:uid(), name:name, phone:phone, code:code, createdAt:nowISO(), updatedAt:nowISO()};
-    db.patients.push(p); touch("patient",p.id); save();
-    setSession(p);
-    var after=ui.afterAuth; ui.afterAuth=null;
-    toast("تم التسجيل ✔");
-    if(after==="p-book"){ startBooking(); } else { go("p-home"); }
-  }
-  toast("بنتأكد من الكود...");
-  jsonp({action:"checkcode",code:code},15000).then(function(res){
-    if(res && res.ok && res.taken){ toast("الكود ده مستخدم، اختار كود تاني"); return; }
-    finishRegister();
-  }).catch(function(){ finishRegister(); });
-}
-function finishLogin(p){
-  setSession(p);
-  var after=ui.afterAuth; ui.afterAuth=null;
-  if(after==="p-book"){ startBooking(); } else { go("p-bookings"); }
+  if(pass.length<6){ toast("كلمة السر 6 على الأقل"); return; }
+  if(!fbOk){ toast("مفيش نت، جرّب تاني"); return; }
+  toast("بنسجلك...");
+  var p={id:phone, name:name, phone:phone, createdAt:nowISO()};
+  fauth.createUserWithEmailAndPassword(phone+PT_DOMAIN, pass).then(function(){
+    return fdoc.collection("patients").doc(phone).set(p);
+  }).then(function(){
+    session={id:phone, phone:phone, name:name}; db.patients=[p]; save();
+    toast("تم التسجيل ✔"); afterLogin("p-home");
+  }).catch(function(e){
+    if(e.code==="auth/email-already-in-use"){ toast("الرقم ده مسجل قبل كده — ادخل بيه"); ui.pendingPhone=phone; go("p-login"); return; }
+    toast("التسجيل ما تمش، جرّب تاني");
+  });
 }
 function doLogin(){
   var phone=normPhone(($("#li-phone")||{}).value);
-  var code=normPhone(($("#li-code")||{}).value);
+  var pass=latinDigits(($("#li-code")||{}).value);
   if(!/^01\d{9}$/.test(phone)){ toast("اكتب رقم موبايل صحيح"); return; }
-  var p=patientByPhone(phone);
-  if(p && String(p.code)===code){ finishLogin(p); return; }
-  toast("بيدخل...");
-  jsonp({action:"mine",phone:phone,code:code},20000).then(function(res){
-    if(res && res.ok && res.records){
-      if(mergeRemote(res.records)) save(true);
-      var q=patientByPhone(phone);
-      if(q && String(q.code)===code){ finishLogin(q); return; }
-    }
-    if(res && res.error==="bad_code"){ toast("الكود غلط"); return; }
-    if(res && res.error==="locked"){ toast("محاولات كتير — استنى ربع ساعة وجرب تاني"); return; }
-    if(res && res.error==="not_registered"){
-      if(p){ toast("الكود غلط"); return; }
-      ui.pendingPhone=phone; toast("الرقم مش مسجل — سجّل بياناتك"); go("p-register"); return;
-    }
-    toast("مش قادر أوصل للسيرفر");
-  }).catch(function(){ if(p && String(p.code)===code){ finishLogin(p); } else { toast("مش قادر أوصل للسيرفر"); } });
+  if(!pass){ toast("اكتب كلمة السر"); return; }
+  if(!fbOk){ toast("مفيش نت، جرّب تاني"); return; }
+  toast("بيفتح...");
+  fauth.signInWithEmailAndPassword(phone+PT_DOMAIN, pass).then(function(){ if(!session) session={id:phone, phone:phone, name:""}; afterLogin("p-bookings"); }).catch(function(e){
+    if(e.code==="auth/too-many-requests"){ toast("محاولات كتير — استنى شوية"); return; }
+    if(e.code==="auth/network-request-failed"){ toast("مفيش نت"); return; }
+    toast("الرقم أو كلمة السر غلط. لو أول مرة، سجّل");
+  });
 }
 
 /* ================= المريض: الحجوزات ================= */
@@ -1116,22 +979,22 @@ function screenLabPin(){
       '<div style="width:56px;height:56px;border-radius:18px;background:#fdf2d0;color:#a16207;display:flex;align-items:center;justify-content:center;margin:0 auto 10px">'+IC.lab+'</div>'+
       '<div class="bold" style="font-size:17px">نسخة المعمل</div>'+
       '<div class="small muted" style="margin-bottom:14px">ادخل الرقم السري عشان تعدّل الأسعار وتشوف الحجوزات.</div>'+
-      '<input class="inp center" id="pin" inputmode="numeric" maxlength="8" placeholder="••••" style="font-size:24px;letter-spacing:8px;text-align:center">'+
+      '<input class="inp center" id="pin" type="password" inputmode="numeric" placeholder="••••" style="font-size:24px;letter-spacing:8px;text-align:center">'+
       '<button class="btn" style="margin-top:12px" data-act="do-pin">دخول</button>'+
     '</div>'+
     '<button class="btn ghost" data-act="go" data-to="p-home">رجوع لنسخة المريض</button>'+
   '</div>';
 }
 function doPin(){
-  var v=normPhone(($("#pin")||{}).value);
+  var v=latinDigits(($("#pin")||{}).value).trim();
   if(!v){ toast("اكتب الرقم السري"); return; }
+  if(!fbOk){ toast("مفيش نت، جرّب تاني"); return; }
   toast("بيفتح...");
-  jsonp({action:"lablogin",pin:v,dev:devId||""}).then(function(res){
-    if(res && res.ok && res.token){ setAuth(res.token); labAuthed=true; startBookingWatch(); go("lab-bookings"); syncNow(); }
-    else if(res && res.locked){ toast("محاولات كتير — استنى ربع ساعة"); }
-    else if(res && res.error==="device_limit"){ toast("المعامل مسموح بجهازين بس — امسح جهاز الأول"); }
-    else { toast("الرقم السري غلط"); }
-  }).catch(function(){ toast("مش قادر أوصل للسيرفر"); });
+  fauth.signInWithEmailAndPassword(LAB_EMAIL, v).then(function(){ labAuthed=true; authReady=true; go("lab-bookings"); }).catch(function(e){
+    if(e.code==="auth/too-many-requests"){ toast("محاولات كتير — استنى شوية"); return; }
+    if(e.code==="auth/network-request-failed"){ toast("مفيش نت"); return; }
+    toast("الرقم السري غلط");
+  });
 }
 function labStats(){
   var today=todayISO();
@@ -1226,8 +1089,6 @@ function screenLabPatients(){
         return '<div class="test">'+
           '<div style="flex:1"><div class="nm">'+esc(p.name||p.phone||"—")+'</div>'+
           '<div class="meta">'+esc(p.name?(p.phone||""):"")+(n?((p.name?" · ":"")+n+' حجز'):'')+'</div></div>'+
-          '<div class="pr code">'+esc(p.code||"—")+'</div>'+
-          '<button class="btn sm ghost" data-act="copy-code" data-code="'+esc(p.code||"")+'">نسخ</button>'+
         '</div>';
       }).join('') : '<div class="empty">مفيش مرضى لسه</div>')+
     '</div>'+
@@ -1260,9 +1121,9 @@ function saveTest(){
   if(name.length<2){ toast("اكتب اسم التحليل"); return; }
   if(!price || price<0){ toast("اكتب سعر صحيح"); return; }
   var t=ui.editingTest&&ui.editingTest.id?getTest(ui.editingTest.id):null;
-  if(t){ t.name=name; t.price=price; t.hours=hours; t.cat=cat; t.active=active; t.updatedAt=nowISO(); touch("test",t.id); }
-  else { t={id:uid(),name:name,price:price,hours:hours,cat:cat,active:active,updatedAt:nowISO()}; db.tests.push(t); touch("test",t.id); }
-  save(); ui.editingTest=null; toast("اتحفظ ✔"); go("lab-tests");
+  if(t){ t.name=name; t.price=price; t.hours=hours; t.cat=cat; t.active=active; t.updatedAt=nowISO(); }
+  else { t={id:uid(),name:name,price:price,hours:hours,cat:cat,active:active,updatedAt:nowISO()}; db.tests.push(t); }
+  save(); pushCatalog(); ui.editingTest=null; toast("اتحفظ ✔"); go("lab-tests");
 }
 
 /* ---------- رفع النتيجة ---------- */
@@ -1286,15 +1147,14 @@ function saveResult(id){
   var link=(($("#res-link")||{}).value||"").trim();
   if(!text.trim() && !link){ toast("اكتب النتيجة أو حط لينك"); return; }
   b.result={text:text.trim(), link:link, at:nowISO()};
-  b.status="ready"; b.updatedAt=nowISO();
-  touch("booking",b.id); save();
+  b.status="ready";
+  updateBooking(b,["result","status"]);
   $("#sheet").innerHTML=""; refresh(); toast("النتيجة اترفعت للمريض ✔");
 }
 
 /* ---------- الإعدادات ---------- */
 function screenLabSettings(){
   var s=db.settings;
-  var syncTxt = s.syncUrl ? (syncState.lastErr? "خطأ: "+syncState.lastErr : (syncState.lastAt? "آخر مزامنة: "+fmtDT(syncState.lastAt) : "متصل — لسه ما زامنش")) : "مقفول (البيانات على الجهاز بس)";
   return barHTML("إعدادات المعمل", null, '<button class="iconbtn" data-act="lab-exit" aria-label="تسجيل خروج" title="تسجيل خروج">'+IC.exit+'</button>')+
   '<div class="wrap stack">'+
     '<div class="card">'+
@@ -1318,19 +1178,13 @@ function screenLabSettings(){
     '</div>'+
     '<div class="card">'+
       '<div class="card-title" style="margin-bottom:10px">الرقم السري</div>'+
-      '<div class="small muted">الرقم السري بقى متخزن على السيرفر، مش في الصفحة. تغييره من كود Apps Script في السطر LAB_PIN.</div>'+
-    '</div>'+
-    '<div class="card">'+
-      '<div class="card-title" style="margin-bottom:6px">المزامنة بين الأجهزة</div>'+
-      '<div class="small '+(s.syncUrl?"okbox":"warnbox")+'" style="margin-bottom:10px">'+esc(syncTxt)+'</div>'+
-      '<label class="field"><span class="lbl">رابط Apps Script</span><input class="inp" data-act="set" data-f="syncUrl" value="'+esc(s.syncUrl)+'" placeholder="https://script.google.com/macros/s/.../exec"><span class="hint">الخطوات في ملف code.gs اللي اتبعتلك. من غيره، البيانات بتفضل على الجهاز ده بس.</span></label>'+
-      '<div class="btnrow"><button class="btn sm" data-act="sync-now">زامن دلوقتي</button><button class="btn sm ghost" data-act="sync-help">إزاي أعمله؟</button></div>'+
+      '<div class="small muted">الرقم السري متخزن في Firebase. تغييره من Authentication ← Users.</div>'+
     '</div>'+
     '<div class="card">'+
       '<div class="card-title" style="margin-bottom:6px">نسخة احتياطية</div>'+
-      '<div class="small muted" style="margin-bottom:10px">انسخ النص واحفظه في واتساب عندك، ولو غيّرت الموبايل الصقه هنا واستعيد.</div>'+
+      '<div class="small muted" style="margin-bottom:10px">البيانات محفوظة على السيرفر. ولو حابب نسخة عندك، صدّرها واحفظها في مكان خاص.</div>'+
       '<textarea class="inp" id="backup" placeholder="اضغط «تصدير» لعرض البيانات هنا" style="min-height:90px;font-size:12px"></textarea>'+
-      '<div class="btnrow" style="margin-top:10px"><button class="btn sm soft" data-act="backup-export">تصدير</button><button class="btn sm ghost" data-act="backup-import">استعادة من النص</button></div>'+
+      '<div class="btnrow" style="margin-top:10px"><button class="btn sm soft" data-act="backup-export">تصدير</button></div>'+
     '</div>'+
     '<div class="card flat tiny muted">عدد الحجوزات: '+db.bookings.length+' · عدد المرضى: '+db.patients.length+' · عدد التحاليل: '+db.tests.length+'</div>'+
   '</div>';
@@ -1372,7 +1226,7 @@ function screenHTML(s){
 }
 function render(){
   var s=route.screen;
-  if(!labAuthed && s.indexOf("lab-")===0 && s!=="lab-pin") s=route.screen="lab-pin";
+  if(authReady && !labAuthed && s.indexOf("lab-")===0 && s!=="lab-pin") s=route.screen="lab-pin";
   var html=screenHTML(s);
   var showNav = NAV_SCREENS.indexOf(s)>=0 && !(s.indexOf("lab")===0 && !labAuthed);
   $("#app").innerHTML = html + (showNav?navHTML():"");
@@ -1388,7 +1242,7 @@ function closeSheet(){ $("#sheet").innerHTML=""; }
 function setDraft(f,v){ if(!ui.draft) ui.draft={mode:"lab",address:"",area:"",date:addDays(todayISO(),1),slot:"",pay:"cash",ref:"",note:""}; ui.draft[f]=v; }
 function setSetting(f,v){
   if(f==="homeFee") v=Number(String(v).replace(/[^\d]/g,""))||0;
-  db.settings[f]=v; touch("settings","lab"); save(true); scheduleSync();
+  db.settings[f]=v; db.settings.updatedAt=nowISO(); save(); scheduleCatalog();
 }
 function waMessage(b){
   var lines=[db.settings.labName, "أهلاً "+b.name+"،"];
@@ -1441,7 +1295,7 @@ document.addEventListener("click", function(e){
       var flab=normPhone(db.settings.whatsapp||db.settings.phone||"");
       if(flab.indexOf("0")===0) flab="2"+flab;
       if(!flab){ toast("رقم واتساب المعمل مش متسجل — كلم المعمل"); return; }
-      var fmsg="السلام عليكم، نسيت الكود السري بتاعي في أبليكيشن الفريدة."+(fph?(" رقم الموبايل بتاعي: "+fph):"");
+      var fmsg="السلام عليكم، نسيت كلمة السر بتاعتي في أبليكيشن الفريدة."+(fph?(" رقم الموبايل بتاعي: "+fph):"");
       window.open("https://wa.me/"+flab+"?text="+encodeURIComponent(fmsg),"_blank");
       return;
     }
@@ -1453,18 +1307,18 @@ document.addEventListener("click", function(e){
     case "confirm-booking": createBooking(); return;
     case "do-login": doLogin(); return;
     case "do-register": doRegister(); return;
-    case "logout": setSession(null); toast("خرجت"); go("p-home"); return;
+    case "logout": if(fbOk) fauth.signOut(); toast("خرجت"); go("p-home"); return;
     case "open-booking": route.id=id; go("p-booking"); return;
     case "cancel-booking": {
       if(!b) return;
       var ok=true; try{ ok=window.confirm("متأكد إنك عايز تلغي الحجز "+b.code+"؟"); }catch(err){ ok=true; }
       if(!ok) return;
-      b.status="cancelled"; b.updatedAt=nowISO(); touch("booking",b.id); save(); refresh(); toast("الحجز اتلغى"); return;
+      b.status="cancelled"; updateBooking(b,["status"]); refresh(); toast("الحجز اتلغى"); return;
     }
     case "do-pin": doPin(); return;
-    case "lab-exit": setAuth(null); labAuthed=false; toast("خرجت من المعمل"); go("choose"); return;
-    case "pay-ok": if(b){ b.payConfirmed=true; b.updatedAt=nowISO(); touch("booking",b.id); save(); refresh(); toast("الدفع اتأكد ✔"); } return;
-    case "set-status": if(b){ b.status=v; b.updatedAt=nowISO(); touch("booking",b.id); save(); refresh(); toast("اتحدثت الحالة"); } return;
+    case "lab-exit": if(fbOk) fauth.signOut(); labAuthed=false; toast("خرجت من المعمل"); go("choose"); return;
+    case "pay-ok": if(b){ b.payConfirmed=true; updateBooking(b,["payConfirmed"]); refresh(); toast("الدفع اتأكد ✔"); } return;
+    case "set-status": if(b){ b.status=v; updateBooking(b,["status"]); refresh(); toast("اتحدثت الحالة"); } return;
     case "open-result": openResultSheet(id); return;
     case "save-result": saveResult(id); return;
     case "close-sheet": {
@@ -1481,19 +1335,10 @@ document.addEventListener("click", function(e){
       if(!ok2) return;
       db.tests=db.tests.filter(function(x){ return x.id!==id; });
       db.bookings.forEach(function(x){ /* keep history */ });
-      save(); ui.editingTest=null; toast("اتحذف"); go("lab-tests"); return;
+      save(); pushCatalog(); ui.editingTest=null; toast("اتحذف"); go("lab-tests"); return;
     }
-    case "sync-now": toast("بيزامن..."); pushCatalog(); syncNow().then(function(ok){ toast(ok?"اتزامن ✔":"فشلت المزامنة"); }); return;
-    case "sync-help": syncHelpSheet(); return;
     case "backup-export": { var ta=$("#backup"); if(ta){ ta.value=JSON.stringify(db); toast("اتنسخ من الصندوق — انسخه واحفظه"); } return; }
-    case "backup-import": {
-      var ta2=$("#backup"); if(!ta2||!ta2.value.trim()){ toast("الصق النص الأول"); return; }
-      try{
-        var d2=migrate(JSON.parse(ta2.value));
-        db=d2; save(true); toast("اتاستعادت ✔"); render();
-      }catch(err){ toast("النص مش صالح"); }
-      return;
-    }
+
   }
 });
 
@@ -1519,45 +1364,12 @@ document.addEventListener("keydown", function(e){
   if(t.id==="rg-code"){ e.preventDefault(); doRegister(); }
 });
 
-function syncHelpSheet(){
-  $("#sheet").innerHTML='<div class="sheetmask" data-act="close-sheet">'+
-  '<div class="sheet">'+
-    '<h3>إزاي تخلي المعمل والمريض يشوفوا نفس البيانات</h3>'+
-    '<div class="small" style="line-height:1.9">'+
-      '١. افتح Google Sheets جديد باسم «الفريدة».<br>'+
-      '٢. من القايمة: Extensions ← Apps Script.<br>'+
-      '٣. امسح الكود اللي موجود، والصق كود <b>code.gs</b> اللي جالك مع الملف.<br>'+
-      '٤. اضغط Deploy ← New deployment ← Web app.<br>'+
-      '٥. خلّي «Execute as: Me» و«Who has access: Anyone».<br>'+
-      '٦. انسخ لينك الـ Web app (بينتهي بـ /exec) والصقه في خانة المزامنة هنا.<br>'+
-      '٧. نفس اللينك يتحط في الأبلكيشن على موبايل المريض — وكده الاتنين على نفس البيانات.'+
-    '</div>'+
-    '<button class="btn" style="margin-top:14px" data-act="close-sheet">تمام</button>'+
-  '</div></div>';
-}
-
 /* ================= التشغيل ================= */
 render();
-(function bootSync(){
+(function boot(){
+  if(!fbOk){ toast("مفيش اتصال بالسيرفر"); return; }
   startCatalogWatch();
-  if(labAuthed) startBookingWatch();
-  if(!syncUrl()) return;
-  if(authToken){
-    setTimeout(function(){ syncNow(); }, 600);
-    setInterval(function(){ if(!document.hidden) syncNow(); }, 45000);
-    document.addEventListener("visibilitychange", function(){ if(!document.hidden) syncNow(); });
-    return;
-  }
-  var myCode="";
-  var meP=session?getPatient(session.id):null;
-  if(meP) myCode=String(meP.code||"");
-  db.bookings = session ? db.bookings.filter(function(b){ return b.patientId===session.id; }) : [];
-  db.patients = session ? db.patients.filter(function(p){ return p.id===session.id; }) : [];
-  save(true);
-  var req = session ? jsonp({action:"mine",phone:session.phone,code:myCode},20000) : jsonp({action:"catalog"},20000);
-  req.then(function(res){
-    if(res && res.ok && res.records){ if(mergeRemote(res.records)){ save(true); refresh(); } }
-  }).catch(function(){});
+  fauth.onAuthStateChanged(onUser);
 })();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
