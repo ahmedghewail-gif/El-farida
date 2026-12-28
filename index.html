@@ -367,6 +367,28 @@ function startCatalogWatch(){
     if(changed){ save(true); refresh(); }
   },function(e){ syncState.lastErr="مزامنة: "+((e&&(e.code||e.message))||e); });
 }
+/* ===== حجوزات لحظية ===== */
+var fbBookWatch=false;
+function fbBookingRef(id){ return fdoc.collection("bookings").doc(String(id)); }
+function pushBookingFS(b){
+  if(!fbOk || !b || !b.id) return;
+  try{ fbBookingRef(b.id).set(b).catch(function(){}); }catch(e){}
+}
+function startBookingWatch(){
+  if(!fbOk || fbBookWatch) return; fbBookWatch=true;
+  try{
+    fdoc.collection("bookings").onSnapshot(function(snap){
+      var changed=false;
+      snap.forEach(function(d){
+        var r=d.data()||{}; if(!r.id) return;
+        var f=null; for(var i=0;i<db.bookings.length;i++){ if(db.bookings[i].id===r.id){ f=db.bookings[i]; break; } }
+        if(!f){ db.bookings.push(r); changed=true; }
+        else if((r.updatedAt||"") > (f.updatedAt||"")){ for(var k in r){ if(r.hasOwnProperty(k)) f[k]=r[k]; } changed=true; }
+      });
+      if(changed){ save(true); refresh(); }
+    },function(e){});
+  }catch(e){}
+}
 var dirty={test:{},booking:{},patient:{},settings:false};
 function save(silent){
   db.settings.updatedAt = db.settings.updatedAt || nowISO();
@@ -377,7 +399,7 @@ function save(silent){
 }
 function touch(type,id){
   if(type==="settings"){ dirty.settings=true; db.settings.updatedAt=nowISO(); }
-  else { dirty[type][id]=true; }
+  else { dirty[type][id]=true; if(type==="booking"){ var bb=getBooking(id); if(bb) pushBookingFS(bb); } }
 }
 function getTest(id){ for(var i=0;i<db.tests.length;i++){ if(db.tests[i].id===id) return db.tests[i]; } return null; }
 function getBooking(id){ for(var i=0;i<db.bookings.length;i++){ if(db.bookings[i].id===id) return db.bookings[i]; } return null; }
@@ -860,6 +882,7 @@ function uploadRx(b,dataUrl,tries){
   });
 }
 function pushBook(b){
+  pushBookingFS(b);
   var p=getPatient(b.patientId)||{id:b.patientId,name:b.name,phone:b.phone,code:""};
   jsonp({action:"book",payload:JSON.stringify({patient:p,booking:b})},25000).then(function(res){
     if(res && res.ok && res.records){ if(mergeRemote(res.records)) save(true); }
@@ -1104,7 +1127,7 @@ function doPin(){
   if(!v){ toast("اكتب الرقم السري"); return; }
   toast("بيفتح...");
   jsonp({action:"lablogin",pin:v,dev:devId||""}).then(function(res){
-    if(res && res.ok && res.token){ setAuth(res.token); labAuthed=true; go("lab-bookings"); syncNow(); }
+    if(res && res.ok && res.token){ setAuth(res.token); labAuthed=true; startBookingWatch(); go("lab-bookings"); syncNow(); }
     else if(res && res.locked){ toast("محاولات كتير — استنى ربع ساعة"); }
     else if(res && res.error==="device_limit"){ toast("المعامل مسموح بجهازين بس — امسح جهاز الأول"); }
     else { toast("الرقم السري غلط"); }
@@ -1517,6 +1540,7 @@ function syncHelpSheet(){
 render();
 (function bootSync(){
   startCatalogWatch();
+  if(labAuthed) startBookingWatch();
   if(!syncUrl()) return;
   if(authToken){
     setTimeout(function(){ syncNow(); }, 600);
