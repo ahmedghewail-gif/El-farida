@@ -209,6 +209,8 @@ textarea.inp{min-height:84px;resize:vertical;line-height:1.5}
 .dl dt{color:var(--muted)}
 .dl dd{margin:0;font-weight:600}
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -336,13 +338,42 @@ var db = (function(){
     return mm;
   }catch(e){ return blankDB(); }
 })();
+/* ================= مزامنة لحظية (Firestore) ================= */
+var FB_CFG={apiKey:"AIzaSyAAFDCfGNDc1QgV7BlK9K87MhL-KoRnYs",authDomain:"el-farida.firebaseapp.com",projectId:"el-farida",storageBucket:"el-farida.firebasestorage.app",messagingSenderId:"881098599410",appId:"1:881098599410:web:63d597bcb8258675a3596b"};
+var fdoc=null, fbOk=false, fbApplying=false, fbTimer=null, fbRev="", fbWatching=false;
+try{
+  if(window.firebase && firebase.initializeApp){ firebase.initializeApp(FB_CFG); fdoc=firebase.firestore().doc("labs/elfarida"); fbOk=true; }
+}catch(e){ fbOk=false; }
+function pushCatalog(){
+  if(!fbOk || fbApplying || !db.tests || !db.tests.length) return;
+  var rev=nowISO(); fbRev=rev;
+  try{
+    fdoc.set({settings:db.settings,tests:db.tests,seq:db.seq,rev:rev}).then(function(){ syncState.lastAt=rev; syncState.lastErr=""; }).catch(function(e){ syncState.lastErr="مزامنة: "+((e&&(e.code||e.message))||e); refresh(); });
+  }catch(e){}
+}
+function scheduleCatalog(){ if(!fbOk||fbApplying) return; clearTimeout(fbTimer); fbTimer=setTimeout(pushCatalog,700); }
+function startCatalogWatch(){
+  if(!fbOk || fbWatching) return; fbWatching=true;
+  fdoc.onSnapshot(function(snap){
+    if(!snap || !snap.exists) return;
+    var r=snap.data()||{}; if(!r.rev || r.rev===fbRev) return;
+    fbRev=r.rev; fbApplying=true;
+    var changed=false;
+    if(r.settings && typeof r.settings==="object"){ db.settings=Object.assign({},db.settings,r.settings); changed=true; }
+    if(Array.isArray(r.tests) && r.tests.length){ db.tests=r.tests; changed=true; }
+    if(r.seq) db.seq=r.seq;
+    fbApplying=false;
+    syncState.lastAt=r.rev; syncState.lastErr="";
+    if(changed){ save(true); refresh(); }
+  },function(e){ syncState.lastErr="مزامنة: "+((e&&(e.code||e.message))||e); });
+}
 var dirty={test:{},booking:{},patient:{},settings:false};
 function save(silent){
   db.settings.updatedAt = db.settings.updatedAt || nowISO();
   if(!store) return;
   try{ store.setItem(KEY, JSON.stringify(db)); }
   catch(e){ toast("مساحة التخزين اتملت — نزّل نسخة احتياطية وامسح حجوزات قديمة"); }
-  if(!silent) scheduleSync();
+  if(!silent){ scheduleSync(); scheduleCatalog(); }
 }
 function touch(type,id){
   if(type==="settings"){ dirty.settings=true; db.settings.updatedAt=nowISO(); }
@@ -1381,7 +1412,7 @@ document.addEventListener("click", function(e){
       db.bookings.forEach(function(x){ /* keep history */ });
       save(); ui.editingTest=null; toast("اتحذف"); go("lab-tests"); return;
     }
-    case "sync-now": if(!syncUrl()){ toast("حط رابط Apps Script الأول"); return; } toast("بيزامن..."); syncNow().then(function(ok){ toast(ok?"اتزامن ✔":"فشلت المزامنة"); }); return;
+    case "sync-now": toast("بيزامن..."); pushCatalog(); syncNow().then(function(ok){ toast(ok?"اتزامن ✔":"فشلت المزامنة"); }); return;
     case "sync-help": syncHelpSheet(); return;
     case "backup-export": { var ta=$("#backup"); if(ta){ ta.value=JSON.stringify(db); toast("اتنسخ من الصندوق — انسخه واحفظه"); } return; }
     case "backup-import": {
@@ -1436,6 +1467,7 @@ function syncHelpSheet(){
 /* ================= التشغيل ================= */
 render();
 (function bootSync(){
+  startCatalogWatch();
   if(!syncUrl()) return;
   if(authToken){
     setTimeout(function(){ syncNow(); }, 600);
