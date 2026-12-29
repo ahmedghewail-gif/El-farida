@@ -335,8 +335,8 @@ var db = (function(){
   }catch(e){ return blankDB(); }
 })();
 /* ================= مزامنة لحظية (Firestore) ================= */
-var FB_CFG={apiKey:"AIzaSyAAFDCfGNDc1QgV7BlK9K87MhL-KoRnYs",authDomain:"el-farida.firebaseapp.com",projectId:"el-farida",storageBucket:"el-farida.firebasestorage.app",messagingSenderId:"881098599410",appId:"1:881098599410:web:63d597bcb8258675a3596b"};
-var LAB_UID="5RZ4LOHupBTx65mpFAXFkR1xm3g2", LAB_EMAIL="lab@elfarida.app", PT_DOMAIN="@p.elfarida.app";
+var FB_CFG={apiKey:"AIzaSyAAfDCfGNDclOgV7BlK98K7MhcL-KoRnYs",authDomain:"el-farida.firebaseapp.com",projectId:"el-farida",storageBucket:"el-farida.firebasestorage.app",messagingSenderId:"881098599410",appId:"1:881098599410:web:63d597bcb8258675a3596b"};
+var LAB_UID="6bWMFtxBuvd8Ku4r2AVvTwTeaAy2", LAB_EMAIL="lab@elfarida.app", PT_DOMAIN="@p.elfarida.app";
 var fdoc=null, fauth=null, fbOk=false, fbTimer=null, catalogLoaded=false, unsubs=[];
 try{
   if(window.firebase && firebase.initializeApp){ firebase.initializeApp(FB_CFG); fdoc=firebase.firestore().doc("labs/elfarida"); fauth=firebase.auth(); fbOk=true; }
@@ -994,7 +994,7 @@ function doPin(){
   fauth.signInWithEmailAndPassword(LAB_EMAIL, v).then(function(){ labAuthed=true; authReady=true; go("lab-bookings"); }).catch(function(e){
     if(e.code==="auth/too-many-requests"){ toast("محاولات كتير — استنى شوية"); return; }
     if(e.code==="auth/network-request-failed"){ toast("مفيش نت"); return; }
-    alert("الدخول ما تمش\nالكود: "+((e&&e.code)||e)+"\nالحساب: "+LAB_EMAIL);
+    toast(e.code==="auth/invalid-credential" ? "الرقم السري غلط" : "الدخول ما تمش: "+(e.code||e));
   });
 }
 function labStats(){
