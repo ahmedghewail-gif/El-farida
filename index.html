@@ -493,31 +493,6 @@ function modeChip(){
   return '<span class="chip-mode">المريض</span>';
 }
 
-function screenChoose(){
-  return barHTML("معمل الفريدة")+
-  '<div class="wrap stack">'+
-    '<div class="hero">'+
-      '<h1>'+esc(db.settings.labName)+'</h1>'+
-      '<p>احجز تحاليلك، ادفع بالطريقة اللي تريحك، وشوف نتيجتك في نفس المكان.</p>'+
-      '<div class="row wrap" style="margin-top:12px;gap:6px">'+
-        '<span class="badge badge-light">تحاليل منزلية</span>'+
-        '<span class="badge badge-light">دفع كاش أو تحويل</span>'+
-        '<span class="badge badge-light">نتيجة على الموبايل</span>'+
-      '</div>'+
-    '</div>'+
-    '<div class="small muted" style="margin:6px 2px 0">اختار إنت مين:</div>'+
-    '<button class="modecard" data-act="go" data-to="p-home">'+
-      '<span class="ic p">'+IC.pat+'</span>'+
-      '<span class="tx"><b>أنا المريض</b><span>أحجز تحليل، أتابع حجزي، وأشوف النتيجة</span></span>'+
-    '</button>'+
-    '<button class="modecard" data-act="go" data-to="lab-pin">'+
-      '<span class="ic l">'+IC.lab+'</span>'+
-      '<span class="tx"><b>أنا المعمل</b><span>أعدّل الأسعار، أشوف الحجوزات، وأرفع النتائج</span></span>'+
-    '</button>'+
-    (!store?'<div class="warnbox">المتصفح ده مش بيحفظ البيانات (وضع تصفح خفي مثلاً). افتح الملف في كروم عادي عشان الحجوزات تتحفظ.</div>':'')+
-    '<div class="card flat tiny muted center">كل البيانات بتتخزن على الجهاز اللي فاتح عليه الأبلكيشن.</div>'+
-  '</div>';
-}
 
 function testRow(t, inCart){
   var qty = ui.cart[t.id]||0;
@@ -967,14 +942,14 @@ function screenAccount(){
       '<div class="kv"><span class="k">المواعيد</span><span class="v" style="max-width:60%">'+esc(db.settings.hours)+'</span></div>'+
       (db.settings.address?'<div class="kv"><span class="k">العنوان</span><span class="v" style="max-width:60%">'+esc(db.settings.address)+'</span></div>':'')+
     '</div>'+
-    '<div class="card flat tiny muted">بياناتك محفوظة على الجهاز ده. لو غيّرت الموبايل، سجّل بنفس الرقم تاني.</div>'+
+    '<div class="card flat tiny muted">لو غيّرت الموبايل، ادخل بنفس الرقم وكلمة السر.</div>'+
   '</div>';
 }
 </script>
 <script>
 /* ================= المعمل ================= */
 function screenLabPin(){
-  return barHTML("دخول المعمل","choose")+
+  return barHTML("دخول المعمل","p-home")+
   '<div class="wrap stack">'+
     '<div class="card center" style="padding:24px 16px">'+
       '<div style="width:56px;height:56px;border-radius:18px;background:#fdf2d0;color:#a16207;display:flex;align-items:center;justify-content:center;margin:0 auto 10px">'+IC.lab+'</div>'+
@@ -1207,7 +1182,6 @@ function navHTML(){
 }
 function screenHTML(s){
   switch(s){
-    case "choose": return screenChoose();
     case "p-home": return screenPatientHome();
     case "p-tests": return screenTests();
     case "p-book": return screenBook();
@@ -1223,7 +1197,7 @@ function screenHTML(s){
     case "lab-patients": return labAuthed? screenLabPatients() : screenLabPin();
     case "lab-test-edit": return labAuthed? screenTestEdit() : screenLabPin();
     case "lab-settings": return labAuthed? screenLabSettings() : screenLabPin();
-    default: return screenChoose();
+    default: return screenPatientHome();
   }
 }
 function render(){
@@ -1318,7 +1292,7 @@ document.addEventListener("click", function(e){
       b.status="cancelled"; updateBooking(b,["status"]); refresh(); toast("الحجز اتلغى"); return;
     }
     case "do-pin": doPin(); return;
-    case "lab-exit": if(fbOk) fauth.signOut(); labAuthed=false; toast("خرجت من المعمل"); go("choose"); return;
+    case "lab-exit": if(fbOk) fauth.signOut(); labAuthed=false; toast("خرجت من المعمل"); go("p-home"); return;
     case "pay-ok": if(b){ b.payConfirmed=true; updateBooking(b,["payConfirmed"]); refresh(); toast("الدفع اتأكد ✔"); } return;
     case "set-status": if(b){ b.status=v; updateBooking(b,["status"]); refresh(); toast("اتحدثت الحالة"); } return;
     case "open-result": openResultSheet(id); return;
