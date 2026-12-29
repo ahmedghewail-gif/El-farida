@@ -1,7 +1,7 @@
 {
-  "name": "\u0645\u0639\u0645\u0644 \u0627\u0644\u0641\u0631\u064a\u062f\u0629",
-  "short_name": "\u0627\u0644\u0641\u0631\u064a\u062f\u0629",
-  "description": "\u062d\u062c\u0632 \u062a\u062d\u0627\u0644\u064a\u0644 \u0645\u0639\u0645\u0644 \u0627\u0644\u0641\u0631\u064a\u062f\u0629",
+  "name": "معمل الفريدة",
+  "short_name": "الفريدة",
+  "description": "حجز تحاليل معمل الفريدة",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -24,7 +24,7 @@
       "purpose": "any"
     },
     {
-      "src": "icon-maskable-512.png",
+      "src": "icon-maskable-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
