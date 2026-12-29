@@ -433,7 +433,7 @@ var RKEY="alfareeda_route_v1";
 var route={screen:"p-home"};
 try{ var rv=store && store.getItem(RKEY); if(rv && /^[a-z]+-[a-z-]+$/.test(rv)) route.screen=rv; }catch(e){}
 var authReady=false;
-var ui={ cart:{}, draft:null, q:"", cat:"", labTab:"all", labQ:"", patQ:"", labPinInput:"", editingTest:null, editingResult:null, rxDraft:null, rxState:"", rxRetry:null };
+var ui={ cart:{}, draft:null, q:"", cat:"", labTab:"all", labQ:"", patQ:"", labPinInput:"", editingTest:null, editingResult:null, rxDraft:null, payDraft:null, rxState:"", rxRetry:null };
 var session=null;
 var labAuthed=false;
 function me(){ return session ? (getPatient(session.id)||session) : null; }
@@ -660,6 +660,10 @@ function screenBook(){
             : 'المعمل لسه مسجلش رقم المحفظة — اتصل بالمعمل قبل التحويل.')+
           '<div style="margin-top:6px">وبعد التحويل اكتب رقم العملية هنا، والمعمل هيأكد الدفع.</div>'+
         '</div>'+
+        (ui.payDraft
+          ? '<div class="okbox" style="display:flex;align-items:center;gap:8px;margin:8px 0"><img src="'+ui.payDraft+'" style="width:54px;height:54px;object-fit:cover;border-radius:10px"> <span style="flex:1">اسكرين التحويل اتضاف</span><button class="btn sm ghost" data-act="pay-clear">شيل</button></div>'
+          : '<button class="btn ghost" style="margin:8px 0" data-act="pay-choose">ارفع اسكرين التحويل (مطلوب)</button>')+
+        '<input type="file" id="pay-file" accept="image/*" style="display:none">'+
         '<label class="field" style="margin-top:10px"><span class="lbl">رقم عملية التحويل (اختياري)</span>'+
         '<input class="inp" data-act="draft" data-f="ref" value="'+esc(d.ref)+'" placeholder="مثال: 123456789"></label>'
       : '')+
@@ -701,7 +705,8 @@ function drawScaled(img,wmax,q){
   try{ out=c.toDataURL("image/jpeg",q); }catch(e){ return null; }
   return out;
 }
-function rxPick(input){
+function rxPick(input, key){
+  key=key||"rxDraft";
   var f=input && input.files && input.files[0];
   if(!f) return;
   if(!/^image\//.test(f.type)){ toast("اختار صورة"); return; }
@@ -718,15 +723,15 @@ function rxPick(input){
     }
     try{ URL.revokeObjectURL(objurl); }catch(e){}
     if(!best){ toast("الصورة مش مقروءة"); return; }
-    ui.rxDraft=best;
+    ui[key]=best;
     refresh();
-    toast("الروشتة اتضافت ✔");
+    toast("الصورة اتضافت ✔");
   };
   img.onerror=function(){ try{ URL.revokeObjectURL(objurl); }catch(e){} toast("الصورة مش مقروءة"); };
   img.src=objurl;
 }
-function showRx(id){
-  var b=getBooking(id);
+function showRx(id, bookingId){
+  var b=getBooking(bookingId||id);
   toast("بيفتح...");
   if(!fbOk) return;
   fdoc.collection("rx").doc(String(id)).get().then(function(snap){
@@ -752,6 +757,7 @@ function createBooking(){
   if(!d.date){ toast("اختار اليوم"); return; }
   if(!d.slot){ toast("اختار الميعاد"); return; }
   if(d.mode==="home" && !String(d.address||"").trim()){ toast("اكتب عنوان السحب من المنزل"); return; }
+  if((d.pay||"cash")!=="cash" && !ui.payDraft){ toast("ارفع اسكرين التحويل عشان تأكد الحجز"); return; }
   var sub=items.reduce(function(s,i){ return s+i.price; },0);
   var fee=d.mode==="home"?homeFee():0;
   var b={
@@ -767,12 +773,15 @@ function createBooking(){
   };
   var rx=ui.rxDraft||null;
   if(rx) b.rx=true;
+  var proof=b.pay!=="cash" ? (ui.payDraft||null) : null;
+  if(proof) b.proof=true;
   var batch=firebase.firestore().batch();
   batch.set(bookingRef(b.id), b);
   if(rx) batch.set(fdoc.collection("rx").doc(b.id), {phone:b.phone, data:rx});
+  if(proof) batch.set(fdoc.collection("rx").doc(b.id+"_pay"), {phone:b.phone, data:proof});
   ui.sending=true; toast("بيتبعت...");
   batch.commit().then(function(){
-    ui.sending=false; ui.cart={}; ui.draft=null; ui.rxDraft=null; ui.lastCode=b.code; notifyLab(b.id); go("p-done");
+    ui.sending=false; ui.cart={}; ui.draft=null; ui.rxDraft=null; ui.payDraft=null; ui.lastCode=b.code; notifyLab(b.id); go("p-done");
   }).catch(function(){ ui.sending=false; toast("الحجز ما وصلش، جرّب تاني"); });
 }
 function newCode(){
@@ -913,6 +922,7 @@ function screenBookingDetail(){
       '<div class="kv"><span class="k">الدفع</span><span class="v">'+esc(payLabel(b.pay))+'</span></div>'+
       '<div class="kv"><span class="k">حالة الدفع</span><span class="v"><span class="'+s.pay.c+'">'+s.pay.t+'</span></span></div>'+
       (b.note?'<div class="kv"><span class="k">ملاحظات</span><span class="v">'+esc(b.note)+'</span></div>':'')+
+      (b.proof?'<div class="kv"><span class="k">اسكرين التحويل</span><span class="v"><a href="#" data-act="view-pay" data-id="'+b.id+'">فتح الصورة</a></span></div>':'')+
       (b.rx?'<div class="kv"><span class="k">الروشتة</span><span class="v"><a href="#" data-act="view-rx" data-id="'+b.id+'">فتح الصورة</a></span></div>':'')+
     '</div>'+
     '<div class="card">'+
@@ -1030,6 +1040,7 @@ function labBookingCard(b){
     '<div class="small" style="margin-top:8px">'+esc(b.items.map(function(i){return i.name;}).join(" + "))+'</div>'+
     '<div class="small muted" style="margin-top:2px">'+esc(fmtDate(b.date))+' · '+esc(b.slot)+' · '+(b.mode==="home"?"سحب من المنزل":"في المعمل")+' · '+esc(payLabel(b.pay))+'</div>'+
     (b.mode==="home"?'<div class="small" style="margin-top:4px">📍 '+esc(b.address)+(b.area?" - "+esc(b.area):"")+'</div>':'')+
+    (b.proof?'<div class="small" style="margin-top:4px">اسكرين التحويل: <a href="#" data-act="view-pay" data-id="'+b.id+'">فتح الصورة</a></div>':'')+
     (b.ref?'<div class="small" style="margin-top:4px">رقم عملية التحويل: <b class="code">'+esc(b.ref)+'</b></div>':'')+
     (b.note?'<div class="small muted" style="margin-top:4px">ملاحظة: '+esc(b.note)+'</div>':'')+
     (b.rx?'<div class="small" style="margin-top:4px">الروشتة: <a href="#" data-act="view-rx" data-id="'+b.id+'">فتح الصورة</a></div>':'')+
@@ -1280,6 +1291,9 @@ document.addEventListener("click", function(e){
     case "start-booking": startBooking(); return;
     case "rx-choose": { var ri=document.getElementById("rx-file"); if(ri) ri.click(); return; }
     case "rx-clear": ui.rxDraft=null; refresh(); return;
+    case "pay-choose": { var pi=document.getElementById("pay-file"); if(pi) pi.click(); return; }
+    case "pay-clear": ui.payDraft=null; refresh(); return;
+    case "view-pay": showRx(id+"_pay", id); return;
     case "view-rx": showRx(id); return;
     case "cart-add": ui.cart[id]=(ui.cart[id]||0)+1; refresh(); toast("اتضاف للسلة"); return;
     case "cart-del": delete ui.cart[id]; refresh(); return;
@@ -1340,6 +1354,7 @@ document.addEventListener("click", function(e){
 
 document.addEventListener("change", function(e){
   if(e.target && e.target.id==="rx-file"){ rxPick(e.target); }
+  if(e.target && e.target.id==="pay-file"){ rxPick(e.target,"payDraft"); }
 });
 document.addEventListener("input", function(e){
   var el=e.target;
