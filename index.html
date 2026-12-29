@@ -1236,12 +1236,23 @@ function waMessage(b){
     lines.push("التحاليل: "+b.items.map(function(i){return i.name;}).join(" + "));
     if(b.result&&b.result.link) lines.push("النتيجة: "+b.result.link);
     else if(b.result&&b.result.text) lines.push("النتيجة: "+b.result.text);
+  } else if(b.status==="cancelled"){
+    lines.push("للأسف حجزك ("+b.code+") يوم "+fmtDate(b.date)+" اتلغى. للاستفسار رد على الرسالة دي.");
   } else {
+    if(b.status==="confirmed") lines.push("تم تأكيد حجزك ✅");
     lines.push("حجزك ("+b.code+") يوم "+fmtDate(b.date)+" الساعة "+b.slot+" — "+(b.mode==="home"?"سحب من المنزل":"في المعمل")+".");
     lines.push("التحاليل: "+b.items.map(function(i){return i.name;}).join(" + "));
     lines.push("الإجمالي: "+money(b.total)+" — "+payLabel(b.pay));
   }
   return lines.join("\n");
+}
+function askNotifyPatient(b){
+  $("#sheet").innerHTML='<div class="sheetmask" data-act="close-sheet"><div class="sheet">'+
+    '<h3>'+(b.status==="cancelled"?"الحجز اتلغى":"الحجز اتأكد ✔")+' — <span class="code">'+esc(b.code)+'</span></h3>'+
+    '<div class="small muted" style="margin-bottom:12px">تبلّغ '+esc(b.name)+' برسالة واتساب؟</div>'+
+    '<button class="btn" data-act="wa" data-id="'+esc(b.id)+'">ابعت على واتساب</button>'+
+    '<button class="btn ghost" style="margin-top:8px" data-act="close-sheet">مش دلوقتي</button>'+
+  '</div></div>';
 }
 function openWhatsApp(b){
   var ph=String(b.phone||"").replace(/\D/g,"");
@@ -1298,19 +1309,19 @@ document.addEventListener("click", function(e){
       if(!b) return;
       var ok=true; try{ ok=window.confirm("متأكد إنك عايز تلغي الحجز "+b.code+"؟"); }catch(err){ ok=true; }
       if(!ok) return;
-      b.status="cancelled"; var updateDone=updateBooking(b,["status"]); if(!labAuthed) updateDone.then(function(){ notifyLab(b.id); }); refresh(); toast("الحجز اتلغى"); return;
+      b.status="cancelled"; var updateDone=updateBooking(b,["status"]); if(!labAuthed) updateDone.then(function(){ notifyLab(b.id); }); refresh(); toast("الحجز اتلغى"); if(labAuthed) askNotifyPatient(b); return;
     }
     case "do-pin": doPin(); return;
     case "lab-exit": if(fbOk) fauth.signOut(); labAuthed=false; toast("خرجت من المعمل"); go("p-home"); return;
     case "pay-ok": if(b){ b.payConfirmed=true; updateBooking(b,["payConfirmed"]); refresh(); toast("الدفع اتأكد ✔"); } return;
-    case "set-status": if(b){ b.status=v; updateBooking(b,["status"]); refresh(); toast("اتحدثت الحالة"); } return;
+    case "set-status": if(b){ b.status=v; updateBooking(b,["status"]); refresh(); toast("اتحدثت الحالة"); if(v==="confirmed") askNotifyPatient(b); } return;
     case "open-result": openResultSheet(id); return;
     case "save-result": saveResult(id); return;
     case "close-sheet": {
       if(el.className && String(el.className).indexOf("sheetmask")>=0 && e.target!==el) return;
       closeSheet(); return;
     }
-    case "wa": if(b) openWhatsApp(b); return;
+    case "wa": if(b){ closeSheet(); openWhatsApp(b); } return;
     case "test-new": ui.editingTest={}; go("lab-test-edit"); return;
     case "test-edit": ui.editingTest={id:id}; go("lab-test-edit"); return;
     case "test-save": saveTest(); return;
