@@ -374,12 +374,11 @@ function startCatalogWatch(){
 /* إشعار المعمل: من غير أي بيانات للمريض، لأن اسم القناة ظاهر في الكود */
 var NTFY_TOPIC="elfarida-1217ef934c925212";
 function notifyLab(text, showOk){
-  function fail(why){ alert("الإشعار ما اتبعتش\nالسبب: "+why); }
-  try{
-    fetch("https://ntfy.sh/"+NTFY_TOPIC+"?priority=high",{method:"POST",body:text,keepalive:true})
-      .then(function(r){ if(!r.ok) fail("HTTP "+r.status); else if(showOk) alert("الإشعار اتبعت ✔"); })
-      .catch(function(e){ fail((e&&e.message)||e); });
-  }catch(e){ fail((e&&e.message)||e); }
+  /* نفس رابط النشر المباشر (GET)، ومن غير CORS */
+  var url="https://ntfy.sh/"+NTFY_TOPIC+"/publish?priority=high&message="+encodeURIComponent(text);
+  function sent(){ if(showOk) alert("الطلب اتبعت، استنى الإشعار"); }
+  function viaImage(){ new Image().src=url+"&r="+Date.now(); sent(); }
+  try{ fetch(url,{mode:"no-cors",cache:"no-store",keepalive:true}).then(sent).catch(viaImage); }catch(e){ viaImage(); }
 }
 function bookingRef(id){ return fdoc.collection("bookings").doc(String(id)); }
 function updateBooking(b, fields){
