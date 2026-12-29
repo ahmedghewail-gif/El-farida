@@ -822,7 +822,7 @@ function screenLogin(){
       '<div class="card-title">ادخل برقمك</div>'+
       '<div class="small muted" style="margin-bottom:12px">رقم موبايلك وكلمة السر.</div>'+
       '<label class="field"><span class="lbl">رقم الموبايل</span><input class="inp" id="li-phone" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(ui.pendingPhone||"")+'"></label>'+
-      '<label class="field"><span class="lbl">كلمة السر</span><input class="inp" id="li-code" type="password" placeholder="••••••"></label>'+
+      '<label class="field"><span class="lbl">كلمة السر</span><input class="inp" id="li-code" type="password" dir="ltr" autocapitalize="off" autocomplete="off" placeholder="••••••"></label>'+
       '<button class="btn" data-act="do-login">دخول</button>'+
       '<div class="center small muted" style="margin-top:10px">نسيت كلمة السر؟ <a href="#" data-act="forgot-code">اطلبه على واتساب</a></div>'+
       '<div class="center small muted" style="margin-top:12px">أول مرة؟ <a href="#" data-act="go" data-to="p-register">سجّل بياناتك</a></div>'+
@@ -837,7 +837,7 @@ function screenRegister(){
       '<div class="small muted" style="margin-bottom:12px">تتكتب مرة واحدة، وبعدها كل حجوزاتك ونتايجك بتتجمع عندك.</div>'+
       '<label class="field"><span class="lbl">الاسم</span><input class="inp" id="rg-name" placeholder="الاسم بالكامل"></label>'+
       '<label class="field"><span class="lbl">رقم الموبايل</span><input class="inp" id="rg-phone" inputmode="tel" placeholder="01xxxxxxxxx" value="'+esc(ui.pendingPhone||"")+'"></label>'+
-      '<label class="field"><span class="lbl">اختار كلمة سر (6 حروف أو أرقام على الأقل)</span><input class="inp" id="rg-code" type="password" placeholder="••••••"><span class="hint">هتستخدمها مع رقمك عشان تشوف حجوزاتك ونتايجك.</span></label>'+
+      '<label class="field"><span class="lbl">اختار كلمة سر (6 حروف أو أرقام على الأقل)</span><input class="inp" id="rg-code" type="password" dir="ltr" autocapitalize="off" autocomplete="off" placeholder="••••••"><span class="hint">هتستخدمها مع رقمك عشان تشوف حجوزاتك ونتايجك.</span></label>'+
       '<button class="btn" data-act="do-register">تسجيل</button>'+
     '</div>'+
   '</div>';
@@ -979,8 +979,9 @@ function screenLabPin(){
       '<div style="width:56px;height:56px;border-radius:18px;background:#fdf2d0;color:#a16207;display:flex;align-items:center;justify-content:center;margin:0 auto 10px">'+IC.lab+'</div>'+
       '<div class="bold" style="font-size:17px">نسخة المعمل</div>'+
       '<div class="small muted" style="margin-bottom:14px">ادخل الرقم السري عشان تعدّل الأسعار وتشوف الحجوزات.</div>'+
-      '<input class="inp center" id="pin" type="password" inputmode="numeric" placeholder="••••" style="font-size:24px;letter-spacing:8px;text-align:center">'+
+      '<input class="inp center" id="pin" type="password" dir="ltr" autocapitalize="off" autocomplete="off" inputmode="numeric" placeholder="••••" style="font-size:24px;letter-spacing:8px;text-align:center">'+
       '<button class="btn" style="margin-top:12px" data-act="do-pin">دخول</button>'+
+      '<button type="button" class="btn ghost" style="margin-top:8px" onclick="var p=document.getElementById(\'pin\');p.type=p.type===\'password\'?\'text\':\'password\'">إظهار / إخفاء الرقم</button>'+
     '</div>'+
     '<button class="btn ghost" data-act="go" data-to="p-home">رجوع لنسخة المريض</button>'+
   '</div>';
