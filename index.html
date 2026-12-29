@@ -373,8 +373,13 @@ function startCatalogWatch(){
 /* ===== الحجوزات والمرضى ===== */
 /* إشعار المعمل: من غير أي بيانات للمريض، لأن اسم القناة ظاهر في الكود */
 var NTFY_TOPIC="elfarida-1217ef934c925212";
-function notifyLab(text){
-  try{ fetch("https://ntfy.sh/"+NTFY_TOPIC+"?priority=high&click="+encodeURIComponent(location.origin+location.pathname),{method:"POST",body:text}).catch(function(){}); }catch(e){}
+function notifyLab(text, showOk){
+  function fail(why){ alert("الإشعار ما اتبعتش\nالسبب: "+why); }
+  try{
+    fetch("https://ntfy.sh/"+NTFY_TOPIC+"?priority=high",{method:"POST",body:text,keepalive:true})
+      .then(function(r){ if(!r.ok) fail("HTTP "+r.status); else if(showOk) alert("الإشعار اتبعت ✔"); })
+      .catch(function(e){ fail((e&&e.message)||e); });
+  }catch(e){ fail((e&&e.message)||e); }
 }
 function bookingRef(id){ return fdoc.collection("bookings").doc(String(id)); }
 function updateBooking(b, fields){
@@ -1159,6 +1164,8 @@ function screenLabSettings(){
       '<label class="field" style="margin-bottom:0"><textarea class="inp" data-act="set" data-f="announcement" placeholder="مثال: خصم 15% على الباقات الشهرية خلال ديسمبر">'+esc(s.announcement)+'</textarea></label>'+
     '</div>'+
     '<div class="card">'+
+      '<div class="card-title" style="margin-bottom:10px">الإشعارات</div>'+
+      '<button class="btn sm" data-act="test-notify" style="margin-bottom:14px">تجربة الإشعار</button>'+
       '<div class="card-title" style="margin-bottom:10px">الرقم السري</div>'+
       '<div class="small muted">الرقم السري متخزن في Firebase. تغييره من Authentication ← Users.</div>'+
     '</div>'+
@@ -1297,6 +1304,7 @@ document.addEventListener("click", function(e){
       b.status="cancelled"; updateBooking(b,["status"]); if(!labAuthed) notifyLab("حجز اتلغى "+b.code); refresh(); toast("الحجز اتلغى"); return;
     }
     case "do-pin": doPin(); return;
+    case "test-notify": notifyLab("تجربة من تطبيق معمل الفريدة", true); return;
     case "lab-exit": if(fbOk) fauth.signOut(); labAuthed=false; toast("خرجت من المعمل"); go("p-home"); return;
     case "pay-ok": if(b){ b.payConfirmed=true; updateBooking(b,["payConfirmed"]); refresh(); toast("الدفع اتأكد ✔"); } return;
     case "set-status": if(b){ b.status=v; updateBooking(b,["status"]); refresh(); toast("اتحدثت الحالة"); } return;
