@@ -371,6 +371,11 @@ function startCatalogWatch(){
 }
 
 /* ===== الحجوزات والمرضى ===== */
+/* إشعار المعمل: من غير أي بيانات للمريض، لأن اسم القناة ظاهر في الكود */
+var NTFY_TOPIC="elfarida-1217ef934c925212";
+function notifyLab(text){
+  try{ fetch("https://ntfy.sh/"+NTFY_TOPIC+"?priority=high&click="+encodeURIComponent(location.origin+location.pathname),{method:"POST",body:text}).catch(function(){}); }catch(e){}
+}
 function bookingRef(id){ return fdoc.collection("bookings").doc(String(id)); }
 function updateBooking(b, fields){
   b.updatedAt=nowISO();
@@ -763,7 +768,7 @@ function createBooking(){
   if(rx) batch.set(fdoc.collection("rx").doc(b.id), {phone:b.phone, data:rx});
   ui.sending=true; toast("بيتبعت...");
   batch.commit().then(function(){
-    ui.sending=false; ui.cart={}; ui.draft=null; ui.rxDraft=null; ui.lastCode=b.code; go("p-done");
+    ui.sending=false; ui.cart={}; ui.draft=null; ui.rxDraft=null; ui.lastCode=b.code; notifyLab("حجز جديد "+b.code+" - افتح التطبيق"); go("p-done");
   }).catch(function(){ ui.sending=false; toast("الحجز ما وصلش، جرّب تاني"); });
 }
 function newCode(){
@@ -1289,7 +1294,7 @@ document.addEventListener("click", function(e){
       if(!b) return;
       var ok=true; try{ ok=window.confirm("متأكد إنك عايز تلغي الحجز "+b.code+"؟"); }catch(err){ ok=true; }
       if(!ok) return;
-      b.status="cancelled"; updateBooking(b,["status"]); refresh(); toast("الحجز اتلغى"); return;
+      b.status="cancelled"; updateBooking(b,["status"]); if(!labAuthed) notifyLab("حجز اتلغى "+b.code); refresh(); toast("الحجز اتلغى"); return;
     }
     case "do-pin": doPin(); return;
     case "lab-exit": if(fbOk) fauth.signOut(); labAuthed=false; toast("خرجت من المعمل"); go("p-home"); return;
