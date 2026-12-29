@@ -371,16 +371,14 @@ function startCatalogWatch(){
 }
 
 /* ===== الحجوزات والمرضى ===== */
-/* إشعار المعمل: من غير أي بيانات للمريض، لأن اسم القناة ظاهر في الكود */
-var NTFY_TOPIC="elfarida-1217ef934c925212";
-function notifyLab(text, showOk){
-  /* فتح رابط النشر في إطار مخفي، زي فتحه في المتصفح */
-  var f=document.createElement("iframe");
-  f.style.display="none"; f.referrerPolicy="no-referrer";
-  f.src="https://ntfy.sh/"+NTFY_TOPIC+"/publish?priority=high&message="+encodeURIComponent(text)+"&r="+Date.now();
-  document.body.appendChild(f);
-  setTimeout(function(){ if(f.parentNode) f.parentNode.removeChild(f); },20000);
-  if(showOk) alert("الطلب اتبعت، استنى الإشعار");
+/* إشعار تليجرام: السكريبت بيقرا الحجز من Firebase بحساب المريض، والتوكن متخزن هناك مش هنا */
+var TG_URL="https://script.google.com/macros/s/AKfycbxeEawGqqQWHh7s8aTp_cW0PN4pn1f-VqNV0FfkRrN32fEOCvPpryTHqHIviNxh99TV/exec";
+function notifyLab(id){
+  var u=fauth && fauth.currentUser;
+  if(!u) return;
+  u.getIdToken().then(function(t){
+    return fetch(TG_URL,{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({id:id,idToken:t})});
+  }).catch(function(){});
 }
 function bookingRef(id){ return fdoc.collection("bookings").doc(String(id)); }
 function updateBooking(b, fields){
@@ -388,7 +386,7 @@ function updateBooking(b, fields){
   var data={updatedAt:b.updatedAt};
   fields.forEach(function(k){ data[k]=b[k]; });
   save();
-  if(fbOk) bookingRef(b.id).update(data).catch(syncFail);
+  return fbOk ? bookingRef(b.id).update(data).catch(syncFail) : Promise.resolve();
 }
 function stopWatch(){ unsubs.forEach(function(u){ u(); }); unsubs=[]; }
 function watchBookings(query){
@@ -774,7 +772,7 @@ function createBooking(){
   if(rx) batch.set(fdoc.collection("rx").doc(b.id), {phone:b.phone, data:rx});
   ui.sending=true; toast("بيتبعت...");
   batch.commit().then(function(){
-    ui.sending=false; ui.cart={}; ui.draft=null; ui.rxDraft=null; ui.lastCode=b.code; notifyLab("حجز جديد "+b.code+" - افتح التطبيق"); go("p-done");
+    ui.sending=false; ui.cart={}; ui.draft=null; ui.rxDraft=null; ui.lastCode=b.code; notifyLab(b.id); go("p-done");
   }).catch(function(){ ui.sending=false; toast("الحجز ما وصلش، جرّب تاني"); });
 }
 function newCode(){
@@ -1165,8 +1163,6 @@ function screenLabSettings(){
       '<label class="field" style="margin-bottom:0"><textarea class="inp" data-act="set" data-f="announcement" placeholder="مثال: خصم 15% على الباقات الشهرية خلال ديسمبر">'+esc(s.announcement)+'</textarea></label>'+
     '</div>'+
     '<div class="card">'+
-      '<div class="card-title" style="margin-bottom:10px">الإشعارات</div>'+
-      '<button class="btn sm" data-act="test-notify" style="margin-bottom:14px">تجربة الإشعار</button>'+
       '<div class="card-title" style="margin-bottom:10px">الرقم السري</div>'+
       '<div class="small muted">الرقم السري متخزن في Firebase. تغييره من Authentication ← Users.</div>'+
     '</div>'+
@@ -1302,10 +1298,9 @@ document.addEventListener("click", function(e){
       if(!b) return;
       var ok=true; try{ ok=window.confirm("متأكد إنك عايز تلغي الحجز "+b.code+"؟"); }catch(err){ ok=true; }
       if(!ok) return;
-      b.status="cancelled"; updateBooking(b,["status"]); if(!labAuthed) notifyLab("حجز اتلغى "+b.code); refresh(); toast("الحجز اتلغى"); return;
+      b.status="cancelled"; var updateDone=updateBooking(b,["status"]); if(!labAuthed) updateDone.then(function(){ notifyLab(b.id); }); refresh(); toast("الحجز اتلغى"); return;
     }
     case "do-pin": doPin(); return;
-    case "test-notify": notifyLab("تجربة من تطبيق معمل الفريدة", true); return;
     case "lab-exit": if(fbOk) fauth.signOut(); labAuthed=false; toast("خرجت من المعمل"); go("p-home"); return;
     case "pay-ok": if(b){ b.payConfirmed=true; updateBooking(b,["payConfirmed"]); refresh(); toast("الدفع اتأكد ✔"); } return;
     case "set-status": if(b){ b.status=v; updateBooking(b,["status"]); refresh(); toast("اتحدثت الحالة"); } return;
