@@ -409,6 +409,7 @@ function onUser(u){
       if(catalogLoaded) softRefresh();
     } else { db.bookings=[]; db.patients=[]; save(); }
   }
+  if(labAuthed && route.screen==="lab-pin"){ go("lab-bookings"); return; }
   refresh();
 }
 function getTest(id){ for(var i=0;i<db.tests.length;i++){ if(db.tests[i].id===id) return db.tests[i]; } return null; }
@@ -1228,7 +1229,7 @@ function screenHTML(s){
 function render(){
   var s=route.screen;
   if(authReady && !labAuthed && s.indexOf("lab-")===0 && s!=="lab-pin") s=route.screen="lab-pin";
-  var html=screenHTML(s);
+  var html=(!authReady && fbOk && s.indexOf("lab-")===0) ? '<div class="wrap"><div class="empty">بيحمّل...</div></div>' : screenHTML(s);
   var showNav = NAV_SCREENS.indexOf(s)>=0 && !(s.indexOf("lab")===0 && !labAuthed);
   $("#app").innerHTML = html + (showNav?navHTML():"");
   if(ui.focusId){
