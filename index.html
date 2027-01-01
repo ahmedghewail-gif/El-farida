@@ -584,7 +584,8 @@ function patientByPhone(phone){ var p=String(phone||"").replace(/\s|-/g,""); for
 /* ================= الحالة ================= */
 var RKEY="alfareeda_route_v1";
 var route={screen:"p-home"};
-try{ var rv=store && store.getItem(RKEY); if(rv && /^[a-z]+-[a-z-]+$/.test(rv)) route.screen=rv; }catch(e){}
+/* المريض يفتح دايمًا على الرئيسية، وشاشات المعمل بس هي اللي بترجع بعد الريفرش */
+try{ var rv=store && store.getItem(RKEY); if(rv && /^lab-(bookings|tests|patients|settings)$/.test(rv)) route.screen=rv; }catch(e){}
 var authReady=false;
 var ui={ cart:{}, draft:null, q:"", cat:"", labTab:"all", labQ:"", patQ:"", labPinInput:"", editingTest:null, editingResult:null, rxDraft:null, payDraft:null, rxState:"", rxRetry:null };
 var session=null;
